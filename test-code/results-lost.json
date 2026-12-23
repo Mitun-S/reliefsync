@@ -1,0 +1,28 @@
+{
+ "runs": 1000000,
+ "withClose": 456772,
+ "count": 0,
+ "guess": 13393,
+ "nolist": 27,
+ "days": 300,
+ "day": {
+  "count": {
+   "served": 498.3,
+   "over": 0,
+   "overDaysPct": 0,
+   "stuck": 0
+  },
+  "guess": {
+   "served": 498.5,
+   "over": 9,
+   "overDaysPct": 78.7,
+   "stuck": 0
+  },
+  "never": {
+   "served": 454,
+   "over": 0,
+   "overDaysPct": 0,
+   "stuck": 45.9
+  }
+ }
+}

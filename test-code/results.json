@@ -1,0 +1,255 @@
+{
+ "measuredOn": "2026-12-23",
+ "stock": {
+  "stories": 1000000,
+  "steps": 53748249,
+  "reliefViolations": 0,
+  "refusals": 8577726,
+  "recoveries": 561732,
+  "syncLaterBroken": 547815,
+  "syncLaterPct": 54.8,
+  "lwwBroken": 549457,
+  "lwwPct": 54.9,
+  "oldRuleBroken": 35763,
+  "oldRulePct": 3.6,
+  "oldRuleCaughtBySeeds": 6,
+  "seeds": 6
+ },
+ "converge": {
+  "schedules": 1000,
+  "same": 1000,
+  "over": 0,
+  "records": 38561,
+  "merges": 49650,
+  "splitBefore": 1000
+ },
+ "sign": {
+  "genuine": 2000,
+  "genuineAccepted": 2000,
+  "tampered": 2000,
+  "tamperedRejected": 2000,
+  "kinds": {
+   "quantity": 502,
+   "author": 485,
+   "someone else's units": 528,
+   "copied signature": 485
+  },
+  "ms": 1081
+ },
+ "dup": {
+  "synthetic": true,
+  "threshold": 0.76,
+  "camps": 3,
+  "familiesPerCamp": 2000,
+  "planted": 300,
+  "flags": 372,
+  "right": 293,
+  "wrong": 79,
+  "missed": 7,
+  "precision": 0.788,
+  "recall": 0.977
+ },
+ "day": {
+  "S": 500,
+  "hours": 10,
+  "meanDemand": 550,
+  "share": [
+   0.3,
+   0.25,
+   0.2,
+   0.15,
+   0.1
+  ],
+  "days": 300,
+  "runnerEveryHours": 2,
+  "rows": [
+   {
+    "off": 0,
+    "relief": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "server": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    }
+   },
+   {
+    "off": 2,
+    "relief": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "server": {
+     "served": 439.6,
+     "over": 0,
+     "pct": 88,
+     "overDays": 0
+    }
+   },
+   {
+    "off": 4,
+    "relief": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "server": {
+     "served": 329.6,
+     "over": 0,
+     "pct": 66,
+     "overDays": 0
+    }
+   },
+   {
+    "off": 6,
+    "relief": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "server": {
+     "served": 219.9,
+     "over": 0,
+     "pct": 44,
+     "overDays": 0
+    }
+   },
+   {
+    "off": 8,
+    "relief": {
+     "served": 496.5,
+     "over": 0,
+     "pct": 99.4,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 499.7,
+     "over": 0,
+     "pct": 100,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 0.1,
+     "pct": 100,
+     "overDays": 0.7
+    },
+    "server": {
+     "served": 110.3,
+     "over": 0,
+     "pct": 22.1,
+     "overDays": 0
+    }
+   },
+   {
+    "off": 10,
+    "relief": {
+     "served": 437.7,
+     "over": 0,
+     "pct": 87.6,
+     "overDays": 0
+    },
+    "runner": {
+     "served": 496.4,
+     "over": 0,
+     "pct": 99.3,
+     "overDays": 0
+    },
+    "later": {
+     "served": 499.7,
+     "over": 50.4,
+     "pct": 100,
+     "overDays": 98.7
+    },
+    "server": {
+     "served": 0,
+     "over": 0,
+     "pct": 0,
+     "overDays": 0
+    }
+   }
+  ]
+ },
+ "oldRule": {
+  "stock": 5,
+  "promisedOldRule": 6,
+  "broken": true,
+  "ourRuleRefuses": true
+ },
+ "bench": {
+  "records": 10000,
+  "mergeMedianMs": 2046,
+  "mergeMaxMs": 2899,
+  "runs": 9,
+  "saveBytes": 1160940,
+  "writeMedianMs": 0.84,
+  "writeP99Ms": 1.51,
+  "recountMs": 193,
+  "cpu": "AMD Ryzen 7 7730U with Radeon Graphics",
+  "node": "v26.8.1"
+ },
+ "routine": {
+  "newRecords": 200,
+  "already": 2000,
+  "medianMs": 61,
+  "maxMs": 93,
+  "runs": 21
+ }
+}

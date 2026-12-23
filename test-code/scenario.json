@@ -1,0 +1,395 @@
+{
+ "S": 500,
+ "day": [
+  62,
+  97,
+  168,
+  128,
+  85
+ ],
+ "noon": [
+  40,
+  60,
+  100,
+  70,
+  55
+ ],
+ "steps": [
+  {
+   "key": "start",
+   "store": 500,
+   "left": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "issued": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "wait": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "promised": 0,
+   "leftTotal": 500,
+   "total": 500,
+   "usual": 0,
+   "usualLeft": 500,
+   "fp": [
+    "811C-9DC5",
+    "811C-9DC5",
+    "811C-9DC5",
+    "811C-9DC5",
+    "811C-9DC5"
+   ]
+  },
+  {
+   "key": "split",
+   "store": 0,
+   "left": [
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "issued": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "wait": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "promised": 0,
+   "leftTotal": 500,
+   "total": 500,
+   "usual": 0,
+   "usualLeft": 500,
+   "fp": [
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232"
+   ]
+  },
+  {
+   "key": "offline",
+   "store": 0,
+   "left": [
+    100,
+    100,
+    100,
+    100,
+    100
+   ],
+   "issued": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "wait": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "promised": 0,
+   "leftTotal": 500,
+   "total": 500,
+   "usual": 0,
+   "usualLeft": 500,
+   "fp": [
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232",
+    "E79F-0232"
+   ]
+  },
+  {
+   "key": "issue",
+   "store": 0,
+   "left": [
+    60,
+    40,
+    0,
+    30,
+    45
+   ],
+   "issued": [
+    40,
+    60,
+    100,
+    70,
+    55
+   ],
+   "wait": [
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "promised": 325,
+   "leftTotal": 175,
+   "total": 500,
+   "usual": 325,
+   "usualLeft": 175,
+   "fp": [
+    "0982-E154",
+    "EAEB-F6C5",
+    "4C87-35D7",
+    "7178-A29D",
+    "B21C-492F"
+   ],
+   "families": [
+    {
+     "name": "Lakshmi Das",
+     "card": "4821",
+     "age": 34
+    },
+    {
+     "name": "Laxmi Das",
+     "card": "4821",
+     "age": 35
+    }
+   ]
+  },
+  {
+   "key": "limit",
+   "store": 0,
+   "left": [
+    38,
+    3,
+    0,
+    0,
+    15
+   ],
+   "issued": [
+    62,
+    97,
+    100,
+    100,
+    85
+   ],
+   "wait": [
+    0,
+    0,
+    68,
+    28,
+    0
+   ],
+   "promised": 444,
+   "leftTotal": 56,
+   "total": 500,
+   "usual": 540,
+   "usualLeft": -40,
+   "fp": [
+    "A65C-3109",
+    "5BF9-2563",
+    "4C87-35D7",
+    "F2E2-2D8A",
+    "E31F-46A2"
+   ]
+  },
+  {
+   "key": "handover",
+   "store": 0,
+   "left": [
+    8,
+    3,
+    0,
+    0,
+    15
+   ],
+   "issued": [
+    62,
+    97,
+    130,
+    100,
+    85
+   ],
+   "wait": [
+    0,
+    0,
+    38,
+    28,
+    0
+   ],
+   "promised": 474,
+   "leftTotal": 26,
+   "total": 500,
+   "usual": 540,
+   "usualLeft": -40,
+   "fp": [
+    "0168-03FB",
+    "5BF9-2563",
+    "0FC2-2A53",
+    "F2E2-2D8A",
+    "E31F-46A2"
+   ],
+   "moved": 30
+  },
+  {
+   "key": "lost",
+   "store": 0,
+   "left": [
+    8,
+    3,
+    0,
+    0,
+    15
+   ],
+   "issued": [
+    62,
+    97,
+    130,
+    100,
+    85
+   ],
+   "wait": [
+    0,
+    0,
+    38,
+    28,
+    0
+   ],
+   "promised": 474,
+   "leftTotal": 26,
+   "total": 500,
+   "usual": 540,
+   "usualLeft": -40,
+   "fp": [
+    "0168-03FB",
+    "5BF9-2563",
+    "0FC2-2A53",
+    "F2E2-2D8A",
+    "E31F-46A2"
+   ],
+   "knownD5": 100,
+   "trueD5": 15
+  },
+  {
+   "key": "reunion",
+   "store": 0,
+   "left": [
+    8,
+    3,
+    0,
+    0,
+    15
+   ],
+   "issued": [
+    62,
+    97,
+    130,
+    100,
+    85
+   ],
+   "wait": [
+    0,
+    0,
+    38,
+    28,
+    0
+   ],
+   "promised": 474,
+   "leftTotal": 26,
+   "total": 500,
+   "usual": 540,
+   "usualLeft": -40,
+   "fp": [
+    "CCC6-40C8",
+    "CCC6-40C8",
+    "CCC6-40C8",
+    "CCC6-40C8",
+    "E31F-46A2"
+   ],
+   "fpBefore": [
+    "0168-03FB",
+    "5BF9-2563",
+    "0FC2-2A53",
+    "F2E2-2D8A",
+    "E31F-46A2"
+   ],
+   "flag": {
+    "a": {
+     "id": "D2:1",
+     "by": "D2",
+     "t": "register",
+     "name": "Lakshmi Das",
+     "card": "4821",
+     "age": 34
+    },
+    "b": {
+     "id": "D4:1",
+     "by": "D4",
+     "t": "register",
+     "name": "Laxmi Das",
+     "card": "4821",
+     "age": 35
+    },
+    "score": 1
+   }
+  },
+  {
+   "key": "audit",
+   "store": 15,
+   "left": [
+    8,
+    3,
+    0,
+    0,
+    0
+   ],
+   "issued": [
+    62,
+    97,
+    130,
+    100,
+    85
+   ],
+   "wait": [
+    0,
+    0,
+    38,
+    28,
+    0
+   ],
+   "promised": 474,
+   "leftTotal": 26,
+   "total": 500,
+   "usual": 540,
+   "usualLeft": -40,
+   "fp": [
+    "2BD0-599D",
+    "2BD0-599D",
+    "2BD0-599D",
+    "2BD0-599D",
+    "E31F-46A2"
+   ],
+   "counted": 85,
+   "released": 15
+  }
+ ]
+}

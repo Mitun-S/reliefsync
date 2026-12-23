@@ -1,0 +1,10 @@
+// Runs every test and writes results.json. Independent tests run side by side; the speed test runs alone.
+import { execFile } from "node:child_process"; import { writeFileSync } from "node:fs"; import { promisify } from "node:util"; const x = promisify(execFile);
+const run = async (f, ...a) => JSON.parse((await x(process.execPath, [f, ...a.map(String)], { maxBuffer: 1e8 })).stdout); const sum = (l, k) => l.reduce((a, r) => a + r[k], 0);
+const stock = await Promise.all([11, 12, 13, 14, 15, 16].map((s) => run("t-stock.mjs", s, s < 15 ? 166667 : 166666)));
+const [conv, sign, dup, day, old] = await Promise.all([Promise.all([1, 2, 3, 4].map((s) => run("t-converge.mjs", s, 250))), run("t-sign.mjs"), run("t-dup.mjs"), run("t-day.mjs"), run("t-oldrule.mjs")]);
+const bench = await run("bench.mjs"); const n = sum(stock, "runs");
+const out = { measuredOn: new Date().toISOString().slice(0, 10), stock: { stories: n, steps: sum(stock, "opsReplayed"), reliefViolations: sum(stock, "reliefViolations"), refusals: sum(stock, "refusals"), recoveries: sum(stock, "recoveries"), syncLaterBroken: sum(stock, "later"), syncLaterPct: +((100 * sum(stock, "later")) / n).toFixed(1), lwwBroken: sum(stock, "lww"), lwwPct: +((100 * sum(stock, "lww")) / n).toFixed(1), oldRuleBroken: sum(stock, "old"), oldRulePct: +((100 * sum(stock, "old")) / n).toFixed(1), oldRuleCaughtBySeeds: stock.filter((r) => r.oldRuleCaught).length, seeds: stock.length },
+  converge: { schedules: sum(conv, "schedules"), same: sum(conv, "same"), over: sum(conv, "over"), records: sum(conv, "ops"), merges: sum(conv, "merges"), splitBefore: sum(conv, "splitBefore") }, sign, dup, day, oldRule: old, bench };
+writeFileSync("results.json", JSON.stringify(out, null, 1)); console.log(JSON.stringify({ ...out, day: day.rows.at(-1) }, null, 1));
+if (out.stock.reliefViolations || out.converge.same !== out.converge.schedules || out.converge.over || sign.tamperedRejected !== sign.tampered || !old.broken) { console.error("A TEST FAILED"); process.exit(1); }

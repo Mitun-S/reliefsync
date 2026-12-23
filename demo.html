@@ -1,0 +1,133 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ReliefSync demo</title>
+<style>
+:root{--ink:#14323A;--sub:#4A646D;--te:#0A7D6C;--or:#A85C06;--red:#C93A22;--pale:#F2F7F6;--line:#C9D8D6}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:var(--ink);font:16px/1.5 "Segoe UI",system-ui,sans-serif}main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+h1,h2{font-family:Georgia,serif;font-weight:400;line-height:1.2;margin:0 0 8px}h1{font-size:34px}h2{font-size:25px;margin-top:46px}p{margin:0 0 12px;max-width:46em;color:var(--sub)}a{color:var(--te)}
+ol{margin:0 0 18px;padding-left:22px}li{margin-bottom:4px}
+button{font:inherit;color:var(--ink);background:#fff;border:1.5px solid #9DB8B4;border-radius:9px;padding:9px 14px;min-height:44px;cursor:pointer}button:hover{border-color:var(--te)}button:focus-visible,input:focus-visible{outline:3px solid var(--te);outline-offset:1px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.pri{background:var(--te);border-color:var(--te);color:#fff}#net.off{background:var(--red);border-color:var(--red);color:#fff}
+#msg{min-height:50px;background:#FFF3DC;border:1px solid #EBCB8E;border-radius:9px;padding:12px 14px;margin:0 0 14px}
+.desks{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}.desk{background:var(--pale);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}.desk b{display:block;font-size:42px;line-height:1.1;color:var(--te);font-weight:600}.desk.zero{background:#FDEBE6;border-color:#F0B8AC}.desk.zero b{color:var(--red)}.desk button{width:100%;margin-top:7px;padding:6px}.desk small{color:var(--sub);font-size:14px}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:16px}.cmp>div{border:1px solid var(--line);border-radius:12px;padding:14px 16px}.cmp strong{font-size:28px;font-weight:600;display:block}.bar{height:20px;background:#E6EEED;border-radius:4px;position:relative;margin:6px 0 24px}.bar i{display:block;height:100%;border-radius:4px;max-width:100%}.bar s{position:absolute;left:62.5%;top:-5px;bottom:-5px;width:3px;background:var(--ink)}.bar em{position:absolute;left:62.5%;top:24px;transform:translateX(-50%);font-style:normal;font-size:13px;color:var(--sub);white-space:nowrap}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:14px}fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:10px 14px 14px;min-width:0}label{display:block;font-size:14px;color:var(--sub);margin-top:6px}input{font:inherit;color:inherit;width:100%;padding:8px 10px;border:1.5px solid #9DB8B4;border-radius:8px}#score{font-size:22px;margin:16px 0 0;color:var(--ink)}
+@media(max-width:760px){.desks{grid-template-columns:repeat(2,1fr)}.cmp,.pair{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Try to promise more kits than the store holds</h1>
+<p>The store has 50 kits. Each of the 5 desk phones got 10 units. This page runs the same stock engine as our tests, and it needs no internet once it is open.</p>
+<ol><li>Cut the network.</li><li>Give slips at any desk, as many as you like.</li><li>Compare what the two apps have promised.</li></ol>
+<div class="row"><button id="net" class="pri">Cut the network</button><button id="auto">Show me a busy day</button><button id="reset">Start again</button></div>
+<div id="msg" role="status"></div><div class="desks" id="desks"></div>
+<div class="cmp"><div>Usual app that syncs later<strong id="u"></strong><div class="bar"><i id="ub"></i><s></s><em>50 kits in the store</em></div><span id="ut"></span></div><div>ReliefSync<strong id="r"></strong><div class="bar"><i id="rb"></i><s></s><em>50 kits in the store</em></div><span id="rt"></span></div></div>
+<h2>Is this the same family twice?</h2><p>When phones meet, the app compares two records and gives a score. From 0.76 upwards, a person is asked to look. Change the details and see. These names are made up, and nothing you type leaves this page.</p>
+<div class="pair" id="pair"><fieldset><legend>Record at Desk 2</legend><label>Name<input id="n1" value="Lakshmi Das" autocomplete="off"></label><label>Last 4 card digits<input id="c1" value="4821" maxlength="4" inputmode="numeric" autocomplete="off"></label><label>Age<input id="a1" value="34" maxlength="3" inputmode="numeric" autocomplete="off"></label></fieldset><fieldset><legend>Record at Desk 4</legend><label>Name<input id="n2" value="Laxmi Das" autocomplete="off"></label><label>Last 4 card digits<input id="c2" value="4821" maxlength="4" inputmode="numeric" autocomplete="off"></label><label>Age<input id="a2" value="35" maxlength="3" inputmode="numeric" autocomplete="off"></label></fieldset></div><p id="score" role="status"></p>
+<p style="margin-top:40px"><a href="film.html">Watch one camp day (84 seconds)</a> · <a href="./">All links</a></p><p>This is a demo of the rule, not the finished phone app.</p>
+</main><script>
+const RS=(()=>{// ReliefSync stock-limit engine. Plain JavaScript, no dependencies: the same file runs in the tests and in the browser twin.
+// Idea: the store and every desk hold "units" (the right to promise a kit). You may only spend or give away units YOU hold.
+const STORE = "STORE";
+
+// A closed (lost) phone may come back later. Hand-overs it wrote that nobody knew about when it was closed do not count.
+function valid(input) {
+  const ops = [...input], cut = {};
+  for (const o of ops) if (o.t === "close") Object.assign(cut, o.known);
+  return Object.keys(cut).length ? ops.filter((o) => !(o.t === "transfer" && o.from in cut && !cut[o.from].includes(o.id))) : ops;
+}
+
+// Turn a set of records into the current picture. Order does not matter.
+function fold(input) {
+  const ops = valid(input);
+  const h = {}; let stock = 0; const closed = {}; const families = [];
+  const at = (d) => (h[d] ??= { in: 0, out: 0, issued: 0 });
+  for (const o of ops) {
+    if (o.t === "stock") { stock += o.q; at(STORE).in += o.q; }
+    else if (o.t === "transfer") { at(o.from).out += o.q; at(o.to).in += o.q; }
+    else if (o.t === "issue") at(o.by).issued += o.q;
+    else if (o.t === "register") families.push(o);
+    else if (o.t === "close") { Object.assign(closed, o.used); at(STORE).in += o.released; }
+  }
+  const rights = {}, issued = {}; let totalIssued = 0;
+  for (const d in h) {
+    if (d in closed) { issued[d] = closed[d]; rights[d] = 0; }       // counted by hand at the store
+    else { issued[d] = h[d].issued; rights[d] = h[d].in - h[d].out - h[d].issued; }
+    totalIssued += issued[d];
+  }
+  return { stock, rights, issued, totalIssued, families, closed };
+}
+
+class Desk {
+  constructor(id, { sign } = {}) { this.id = id; this.log = new Map(); this.seq = 0; this.sign = sign; }
+  view() { return fold(this.log.values()); }
+  rights(d = this.id) { return this.view().rights[d] ?? 0; }
+  add(o) {
+    const op = { id: `${this.id}:${++this.seq}`, by: this.id, ...o };
+    if (this.sign) op.sig = this.sign(canonical(op));
+    this.log.set(op.id, op); return op;
+  }
+  issue(q, extra = {}) { return this.rights() >= q ? this.add({ t: "issue", q, ...extra }) : null; }       // THE RULE
+  give(to, q) { return this.rights() >= q ? this.add({ t: "transfer", from: this.id, to, q }) : null; }     // only the holder gives
+  register(f) { return this.add({ t: "register", ...f }); }
+}
+function send(a, b) { for (const [k, o] of a.log) if (!b.log.has(k)) b.log.set(k, o); }
+function sync(a, b) { send(a, b); send(b, a); }
+
+// Lost phones: allowed only when every live desk is connected. `used` = slips from the lost desks counted by hand at the store.
+function closeLost(store, live, used) {
+  for (const d of live) send(d, store);
+  const v = store.view(); let released = 0;
+  const net = {}; for (const o of valid(store.log.values())) if (o.t === "transfer") { net[o.from] = (net[o.from] ?? 0) - o.q; net[o.to] = (net[o.to] ?? 0) + o.q; }
+  for (const d in used) released += (net[d] ?? 0) - used[d];
+  const known = {}; for (const d in used) known[d] = [];
+  for (const o of store.log.values()) if (o.t === "transfer" && o.from in known) known[o.from].push(o.id);
+  for (const d in known) known[d].sort();
+  const op = store.add({ t: "close", used, released, known });
+  for (const d of live) send(store, d);
+  return op;
+}
+
+function canonical(op) { const o = { ...op }; delete o.sig; return JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]])); }
+
+// Short fingerprint of the full record set (FNV-1a, 32 bit). Same records -> same fingerprint. For display, not for security.
+function fingerprint(ops) {
+  let x = 0x811c9dc5;
+  for (const s of [...ops].map(canonical).sort()) for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; }
+  return x.toString(16).toUpperCase().padStart(8, "0").replace(/(....)(....)/, "$1-$2");
+}
+
+// ---------- duplicate check: flags only, never blocks ----------
+const norm = (s) => s.toLowerCase().replace(/[^a-z ]/g, "").replace(/ksh/g, "x").replace(/sh/g, "s").replace(/th/g, "t").replace(/ee/g, "i").replace(/oo/g, "u").replace(/aa/g, "a").replace(/w/g, "v");
+function lev(a, b) {
+  let p = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) { const c = [i]; for (let j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] !== b[j - 1])); p = c; }
+  return p[b.length];
+}
+const sim = (a, b) => (a.length + b.length ? 1 - lev(a, b) / Math.max(a.length, b.length) : 0);
+function nameSim(a, b) {
+  const A = norm(a).split(" ").filter(Boolean), B = norm(b).split(" ").filter(Boolean);
+  const [s, l] = A.length <= B.length ? [A, B] : [B, A]; const left = [...l]; let t = 0, w = 0;
+  for (const x of s) { let bi = 0, bv = -1; left.forEach((y, i) => { const v = x.length === 1 || y.length === 1 ? (x[0] === y[0] ? 0.8 : 0) : sim(x, y); if (v > bv) { bv = v; bi = i; } }); t += bv; w++; left.splice(bi, 1); }
+  return w ? t / w : 0;
+}
+function dupScore(a, b) {
+  const card = !a.card || !b.card ? 0.5 : a.card === b.card ? 1 : lev(a.card, b.card) === 1 ? 0.6 : 0;
+  const age = Math.abs(a.age - b.age); const ag = age <= 2 ? 1 : age <= 5 ? 0.5 : 0;
+  return 0.5 * nameSim(a.name, b.name) + 0.35 * card + 0.15 * ag;
+}
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+return{Desk,STORE,send,sync,fold,dupScore}})(),Z=(id)=>document.getElementById(id);let L,run=0;
+const say=(t)=>{Z("msg").textContent=t};
+function reset(){run++;const s=new RS.Desk(RS.STORE);s.add({t:"stock",q:50});const d=[1,2,3,4,5].map((i)=>new RS.Desk("D"+i));d.forEach((x)=>s.give(x.id,10));d.forEach((x)=>RS.send(s,x));L={s,d,net:true,usual:0,seen:[0,0,0,0,0]};say("The network is on, so phones can still share. Cut it to begin.");show()}
+const mesh=()=>{for(let k=0;k<2;k++)for(const a of L.d)for(const b of L.d)if(a!==b)RS.sync(a,b)};
+// The usual app checks the last total this phone heard about. ReliefSync checks only the units this phone holds.
+function issue(i,n){let ok=0;for(let k=0;k<n;k++){let r=L.d[i].issue(1);if(!r&&L.net){mesh();const h=L.d.reduce((a,b)=>b.rights()>a.rights()?b:a);if(h.give(L.d[i].id,1)){RS.sync(h,L.d[i]);r=L.d[i].issue(1)}}if(r)ok++;const known=L.net?L.usual:L.seen[i];if(known<50){L.usual++;L.seen[i]++}}if(L.net){mesh();L.seen.fill(L.usual)}
+say(ok===n?`Desk ${i+1} gave ${n} slip${n>1?"s":""}. Each one has a kit behind it.`:`Desk ${i+1} gave ${ok} and refused ${n-ok}. ${L.net?"The whole stock is promised.":"It has no units left, so the family is sent to another desk."}`);show()}
+function give(i){const h=L.d.map((x,j)=>j).filter((j)=>j!==i).sort((a,b)=>L.d[a].rights()-L.d[b].rights())[0],n=Math.min(3,L.d[i].rights());if(!n||!L.d[i].give("D"+(h+1),n)){say(`Desk ${i+1} has nothing to give.`);return}RS.sync(L.d[i],L.d[h]);say(`Desk ${i+1} walked over to Desk ${h+1} and handed over ${n} units. No network was needed.`);show()}
+function show(){const m=new Map();[L.s,...L.d].forEach((x)=>x.log.forEach((o,k)=>m.set(k,o)));const p=RS.fold(m.values()).totalIssued,u=L.usual;
+if(!Z("desks").children.length)Z("desks").innerHTML=L.d.map((x,i)=>`<div class="desk">Desk ${i+1}<b></b><small>units left</small><button data-a="1" data-i="${i}">Give 1 slip</button><button data-a="10" data-i="${i}">Give 10 slips</button><button data-a="g" data-i="${i}">Hand over 3</button></div>`).join("");
+L.d.forEach((x,i)=>{const e=Z("desks").children[i],r=x.rights();e.classList.toggle("zero",!r);e.querySelector("b").textContent=r});
+Z("r").textContent=p+" promised";Z("u").textContent=u+" promised";Z("rb").style.cssText=`width:${p/80*100}%;background:var(--te)`;Z("ub").style.cssText=`width:${Math.min(80,u)/80*100}%;background:${u>50?"var(--red)":"#7F9AA0"}`;Z("ut").textContent=u>50?`${u-50} families will find an empty shelf.`:"No problem so far.";Z("rt").textContent=`${50-p} units left. Never more than 50 promises.`;Z("net").textContent=L.net?"Cut the network":"Network is off. Reconnect";Z("net").className=L.net?"pri":"off"}
+function net(){L.net=!L.net;if(L.net){mesh();L.seen.fill(L.usual)}say(L.net?`The phones met again and joined their records. ReliefSync still has no more than 50 promises.${L.usual>50?" The usual app now finds out that it promised too much.":""}`:"No signal. The phones cannot see each other now. Give slips at any desk.");show()}
+Z("desks").onclick=(ev)=>{const b=ev.target.closest("button");if(!b)return;run++;const i=+b.dataset.i;b.dataset.a==="g"?give(i):issue(i,+b.dataset.a)};Z("net").onclick=()=>{run++;net()};Z("reset").onclick=reset;
+Z("auto").onclick=async()=>{reset();const me=run;for(const f of [net,()=>issue(0,6),()=>issue(2,10),()=>issue(2,10),()=>issue(3,10),()=>issue(3,10),()=>give(0),()=>issue(1,10),()=>issue(4,10),net]){await new Promise((r)=>setTimeout(r,1500));if(run!==me)return;f()}};
+const rec=(k)=>({name:Z("n"+k).value,card:Z("c"+k).value.trim(),age:+Z("a"+k).value||0});function score(){const a=rec(1),b=rec(2);if(!a.name.trim()||!b.name.trim()){Z("score").textContent="Type two names to compare.";return}const v=RS.dupScore(a,b);Z("score").textContent=`Score ${v.toFixed(2)}. `+(v>=.76?"High, so a person is asked to look. No family is refused by the app.":"Low, so nobody is disturbed.");Z("score").style.color=v>=.76?"var(--red)":"var(--te)"}
+Z("pair").oninput=score;score();reset();
+</script></body></html>

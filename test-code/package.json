@@ -1,0 +1,1 @@
+{"name":"reliefsync-sim","version":"0.1.0","private":true,"type":"module","dependencies":{"@automerge/automerge":"^3.6.0","esbuild":"^0.28.2","fast-check":"^5.0.1","playwright-core":"^1.66.1"}}

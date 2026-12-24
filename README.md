@@ -1,9 +1,9 @@
 <h1 align="center">ReliefSync</h1>
 <p align="center"><b>Can five relief desks work with no signal and still not promise the same kit twice?</b><br>
 Yes, if each phone may promise only its own share of the stock.</p>
-<p align="center"><a href="https://mitun-s.github.io/reliefsync/demo.html">Try the demo</a> · <a href="https://mitun-s.github.io/reliefsync/film.html">Watch the film</a> · <a href="ReliefSync_Slides.pdf">Slides (PDF)</a> · <a href="test-code">Test code</a></p>
+<p align="center"><a href="https://mitun-s.github.io/reliefsync/app/"><b>Open the phone app</b></a> · <a href="https://mitun-s.github.io/reliefsync/demo.html">Try the demo</a> · <a href="https://mitun-s.github.io/reliefsync/film.html">Watch the film</a> · <a href="ReliefSync_Slides.pdf">Slides (PDF)</a> · <a href="test-code">Test code</a></p>
 
-![The demo after a busy day with no network](img/demo.png)
+![Five screens of the app: the form, the slip number, the stop at 0, sharing kits by QR code, and the same-family check](img/app.png)
 
 ## The problem, in four lines
 
@@ -14,19 +14,22 @@ Yes, if each phone may promise only its own share of the stock.</p>
 
 ## Open ReliefSync
 
-There is nothing to install and no account to make.
+There is no account to make.
 
 | What | Where | Time |
 |---|---|---|
+| **Phone app** | https://mitun-s.github.io/reliefsync/app/ in Chrome on Android. After one visit it opens in flight mode. [How to use it](app/README.md) | 5 minutes, best with 2 phones |
 | **Demo** | https://mitun-s.github.io/reliefsync/demo.html | 1 minute |
 | **Film of one camp day** | https://mitun-s.github.io/reliefsync/film.html | 84 seconds, no sound |
-| **Slides** | [ReliefSync_Slides.pdf](ReliefSync_Slides.pdf) | 15 pages |
+| **Slides** | [ReliefSync_Slides.pdf](ReliefSync_Slides.pdf) | 13 pages |
 
 **To use the demo without internet:** choose **Code → Download ZIP** on this page, extract it, and double-click `demo.html`.
 
-> The demo runs the same stock engine as the tests. It is not the finished phone app, which is [not built yet](#what-works-today-and-what-does-not). All families in it are made up.
+> The app is a prototype for a drill, not for a real camp yet. See [what works and what does not](#what-works-today-and-what-does-not). All families in the demo are made up.
 
-## Try it, step by step
+## Try the demo, step by step
+
+![The demo after a busy day with no network](img/demo.png)
 
 ### 1. Try to break the stock limit
 
@@ -39,7 +42,7 @@ In a hurry? **Show me a busy day** plays this for you. It ends with 66 promises 
 
 ### 2. Check for the same family twice
 
-Type two records and read the score. From 0.76 upwards, a person is asked to look at both. The app never refuses a family because of this score.
+Type two records and read the score. From 0.76 upwards, a person is asked to look at both. This is our first version of the check. The phone app has a [better one](#the-same-family-twice).
 
 ![Two records of the same family, with a score](img/family.png)
 
@@ -102,7 +105,33 @@ The strict limit has a price. Without hand-overs, about 62 kits wait at quiet de
 | Never free its units | 0 | about 46 |
 | **Count its paper slips (ours)** | **0** | **0** |
 
-This assumes every slip from the lost phone is counted. The slips come from a numbered pad to make that possible.
+This assumes every slip from the lost phone is counted. The slips are numbered to make that possible.
+
+### How often must desks share?
+
+1,000 made-up days with 500 kits and no signal for 10 hours.
+
+| Desks share kits | Kits left unused while families still asked |
+|---|---|
+| Never | about 64 |
+| Every 5 hours | about 23 |
+| Every 3 hours | about 2 |
+| Every 2 hours | about 4 |
+| Every hour | about 1 |
+
+Three hours did slightly better than two, because its last round came later in the day. The time of the last round matters too.
+
+### The same family twice
+
+The check compares name, last 4 card digits, age and family size. Each match adds points and each mismatch takes some away ([Fellegi and Sunter's method](https://doi.org/10.1080/01621459.1969.10501049)). The points were learned on made-up camps. The table comes from five other camps with 2,000 families each, scored once.
+
+| | First version | Now |
+|---|---|---|
+| Of 100 warnings, right (precision) | 79 | **96** |
+| Of 100 repeats, found (recall) | 97 | 95 |
+| Both together (F1) | 0.87 | **0.95** |
+
+**Weak spot:** when a card number is missing, it finds only 74 of 100. Eastern and southern Indian first names did equally well (95 and 94 of 100). We do not report accuracy: a check that never warns would already score 99.99%.
 
 ## What works today, and what does not
 
@@ -111,15 +140,14 @@ This assumes every slip from the lost phone is counted. The slips come from a nu
 | Stock limit | Works: 0 failures in 1,000,000 simulated camp days | `results.json` → `stock` |
 | Lost phone | Works: 0 failures in another 1,000,000 | `results-lost.json` |
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
-| Changed or forged records are rejected | Works: 2,000 of 2,000 | `results.json` → `sign` |
-| Finding a family registered twice | **Partly.** Found 293 of 300 planted repeats, but 79 of 372 flags were false alarms. Names were synthetic | `results.json` → `dup` |
-| Speed | 61 ms to join 200 new records on a laptop. 10,000 at once took 2 s. **Not measured on a phone** | `results.json` → `routine`, `bench` |
-| Phone app | **Not built.** The demo page shows only the rule | |
-| QR scanning, camp hotspot, office copy | **Not built.** Hand-overs are tested in the engine, not with a camera | |
+| Changed or forged records are rejected | Works in the tests: 2,000 of 2,000. **Not in the app yet** | `results.json` → `sign` |
+| Finding a family registered twice | Works on made-up names: found 473 of 500 repeats, 20 of 493 warnings were wrong | `results-match.json` |
+| Phone app: slips, sharing by QR code, joining records, same-family check | Works in a desktop browser at phone size, offline: 68 checks passed, with a simulated camera. In 48,000 random camps it never passed the stock. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
+| Lost-phone screen, camp laptop, office copy | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |
 | Stopping a phone that someone has altered | **Not possible with this design.** The signature shows which phone wrote a false slip | |
 
-**Planned tools:** SvelteKit and TypeScript for the app, IndexedDB for storage, Automerge for joining records, Ed25519 for signatures, FastAPI on the camp laptop, PostgreSQL in the office.
+**Tools:** the app is plain JavaScript, keeps its records in the browser (IndexedDB), and uses two small QR libraries. Next come a camp laptop program (Python, FastAPI), an office database (PostgreSQL) and signed codes. Our early tests used Automerge to join records. The app does not need it, because every record has its own number and is never changed.
 
 **Planned trials:** first a campus drill with 5 phones and 30 mock families, timed against paper. Then one cyclone shelter's yearly drill, if the authorities agree. We have not contacted them yet.
 
@@ -135,6 +163,9 @@ npm ci
 node t-stock.mjs 1 5000      # quick check: 5,000 camp days, stock limit
 node t-lost.mjs 1 5000       # quick check: lost phones
 node t-oldrule.mjs           # our first design, and how it broke
+node t-app-rule.mjs 1 1500   # random camps on the app's own rules
+node t-match.mjs             # same-family check on five camps
+node t-app-ui.mjs            # drives the real app, needs Microsoft Edge or BROWSER=chrome
 ```
 
 In `t-stock.mjs`, look for `"reliefViolations":0`. In `t-lost.mjs`, `count` is our rule and should be 0, while `guess` is the "trust the last sync" way.
@@ -153,13 +184,13 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 
 | File or folder | What is in it |
 |---|---|
+| `app/` | the phone app. Its rules are in `core.js` |
 | `demo.html` | the demo, in one file that works offline |
 | `film.html`, `ReliefSync_Film.mp4` | one camp day in 84 seconds |
 | `ReliefSync_Slides.pdf` | the idea in 13 slides |
-| `ReliefSync_Proposal.pdf` | an earlier, longer write-up, without the lost-phone comparison |
 | `test-code/engine.js` | the stock rule, records, lost-phone closing and family check, with no dependencies |
 | `test-code/t-*.mjs` | the tests |
-| `test-code/results.json`, `results-lost.json` | the measured numbers used on this page |
+| `test-code/results*.json` | the measured numbers used on this page |
 | `index.html`, `slides.html`, `img/` | the project page and its pictures |
 
 ## Privacy

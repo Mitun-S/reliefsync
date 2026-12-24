@@ -9,6 +9,10 @@
 | `t-sign.mjs`, `t-dup.mjs`, `t-day.mjs`, `t-oldrule.mjs` | Forged records, duplicates (synthetic names), camp-day outcomes, the first-draft mistake |
 | `t-lost.mjs` | Three ways to settle a lost phone, on the same random camp days. `node t-lost.mjs 1 166667` runs one of the six parts. The totals of seeds 1 to 6 are in `results-lost.json` |
 | `bench.mjs`, `t-routine.mjs` | Speed on the laptop used |
+| `t-app-rule.mjs` | Random camps on the app's own rules. `results-app.json` is the total of seeds 11 to 16 with 8,000 camps each |
+| `t-app-ui.mjs` | Opens the real app as several offline phones and tries to break it |
+| `families.mjs`, `train-match.mjs`, `t-match.mjs` | Made-up families, learning the points, and scoring the same-family check on camps it never saw |
+| `t-share.mjs` | How often desks must share kits |
 | `scenario.mjs` | Writes the camp day used by the twin and the slides |
 
 

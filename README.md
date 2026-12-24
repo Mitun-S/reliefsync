@@ -215,7 +215,7 @@ These families are made up, and our own code decides how a name is misspelt. So 
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
 | False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed | `results-app.json`, `results.json` → `sign` |
 | Finding a family registered twice | Found 494 of 500 repeats with made-up names, and 1,073 of 1,200 with spellings typed by people | `results-match.json`, `results-names.json` |
-| Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, village list and checker, joining records, same-family check | Works in a desktop browser at phone size, offline: 189 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
+| Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, village list and checker, joining records, same-family check | Works in a desktop browser at phone size, offline: all of about 190 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
 | Camp laptop, office copy | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |
 | Stopping a changed app | **Mostly.** Extra slips and kits it never had are refused. It can still give the same kits twice until records meet | `results-app.json` |

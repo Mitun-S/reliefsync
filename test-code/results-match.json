@@ -1,0 +1,67 @@
+{
+ "synthetic": true,
+ "camps": 5,
+ "familiesPerCamp": 2000,
+ "pairs": 11019750,
+ "planted": 500,
+ "old": {
+  "warnings": 613,
+  "right": 487,
+  "wrong": 126,
+  "missed": 13,
+  "precision": 0.794,
+  "recall": 0.974,
+  "f1": 0.875
+ },
+ "new": {
+  "warnings": 493,
+  "right": 473,
+  "wrong": 20,
+  "missed": 27,
+  "precision": 0.959,
+  "recall": 0.946,
+  "f1": 0.953
+ },
+ "rangeOverCamps": {
+  "precision": [
+   0.942,
+   0.98
+  ],
+  "recall": [
+   0.93,
+   0.97
+  ]
+ },
+ "foundByGroup": {
+  "eastern first names": {
+   "of": 393,
+   "found": 372,
+   "share": 0.947
+  },
+  "card given both times": {
+   "of": 409,
+   "found": 406,
+   "share": 0.993
+  },
+  "first name cut to one letter": {
+   "of": 98,
+   "found": 94,
+   "share": 0.959
+  },
+  "southern first names": {
+   "of": 107,
+   "found": 101,
+   "share": 0.944
+  },
+  "first name written out": {
+   "of": 402,
+   "found": 379,
+   "share": 0.943
+  },
+  "card missing once": {
+   "of": 91,
+   "found": 67,
+   "share": 0.736
+  }
+ }
+}

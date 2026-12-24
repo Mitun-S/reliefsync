@@ -15,7 +15,7 @@ export function fold(input) {
   const h = {}; let stock = 0; const closed = {}; const families = [];
   const at = (d) => (h[d] ??= { in: 0, out: 0, issued: 0 });
   for (const o of ops) {
-    if (o.t === "stock") { stock += o.q; at(STORE).in += o.q; }
+    if (o.t === "stock") { stock += o.q; at(o.holder ?? STORE).in += o.q; }   // holder: the phone that counted this stock, if a camp has more than one store
     else if (o.t === "transfer") { at(o.from).out += o.q; at(o.to).in += o.q; }
     else if (o.t === "issue") at(o.by).issued += o.q;
     else if (o.t === "register") families.push(o);
@@ -88,4 +88,11 @@ export function dupScore(a, b) {
   const age = Math.abs(a.age - b.age); const ag = age <= 2 ? 1 : age <= 5 ? 0.5 : 0;
   return 0.5 * nameSim(a.name, b.name) + 0.35 * card + 0.15 * ag;
 }
+// Newer check: each answer adds or removes evidence. Weights are learned by train-match.mjs, not chosen by hand.
+// Bins: name (0 different .. 3 same), card (0 different, 1 one digit off, 2 same, 3 not given), age (0 far, 1 within 5, 2 within 2), family size (0 far, 1 one off, 2 same).
+const cardBin = (a, b) => (!a || !b ? 3 : a === b ? 2 : lev(a, b) === 1 ? 1 : 0), nameBin = (n) => (n >= 0.95 ? 3 : n >= 0.85 ? 2 : n >= 0.7 ? 1 : 0);
+const rest = (a, b) => { const d = Math.abs(a.age - b.age), m = Math.abs(a.mem - b.mem); return [cardBin(a.card, b.card), d <= 2 ? 2 : d <= 5 ? 1 : 0, m === 0 ? 2 : m === 1 ? 1 : 0]; };
+export const matchBins = (a, b) => [nameBin(nameSim(a.name, b.name)), ...rest(a, b)];
+export const WEIGHTS = [[-10.22, 1.85, 9.84, 9.7], [-9.98, 4.33, 13.16, 0.04], [-9.97, -0.06, 3.53], [-9.52, -1.14, 2.63]], CUT = 15.75;
+export function matchScore(a, b, W = WEIGHTS, need = CUT) { const r = rest(a, b), s = W[1][r[0]] + W[2][r[1]] + W[3][r[2]]; return s + Math.max(...W[0]) < need ? -99 : s + W[0][nameBin(nameSim(a.name, b.name))]; }   // -99: no name could reach the cut-off
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

@@ -1,0 +1,31 @@
+{
+ "days": 1000,
+ "kits": 500,
+ "out": {
+  "never": {
+   "given": 436.1,
+   "leftWhileAsked": 63.8,
+   "daysOverStock": 0
+  },
+  "every 5 h": {
+   "given": 477.1,
+   "leftWhileAsked": 22.8,
+   "daysOverStock": 0
+  },
+  "every 3 h": {
+   "given": 497.6,
+   "leftWhileAsked": 2.3,
+   "daysOverStock": 0
+  },
+  "every 2 h": {
+   "given": 496.4,
+   "leftWhileAsked": 3.5,
+   "daysOverStock": 0
+  },
+  "every 1 h": {
+   "given": 499.1,
+   "leftWhileAsked": 0.8,
+   "daysOverStock": 0
+  }
+ }
+}

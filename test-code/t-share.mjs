@@ -1,0 +1,7 @@
+// How often must desks share kits? Same made-up camp day as t-day.mjs (500 kits, 5 desks, about 550 families, no signal for 10 hours), on 1,000 new days.
+import fs from "node:fs"; import { rng } from "./engine.js";
+const S = 500, H = 10, MEAN = 550, SHARE = [0.3, 0.25, 0.2, 0.15, 0.1], DAYS = 1000;
+function arrivals(r) { const n = SHARE.map((s) => { let L = MEAN * s, k = 0, t = -Math.log(1 - r()) / L; while (t < 1) { k++; t += -Math.log(1 - r()) / L; } return k; }); return n.flatMap((c, d) => Array.from({ length: c }, () => ({ d, t: r() * H }))).sort((a, b) => a.t - b.t); }
+function day(arr, every) { const have = SHARE.map(() => S / 5); let served = 0, next = every || Infinity; for (const a of arr) { while (a.t >= next) { const tot = have.reduce((x, y) => x + y, 0), e = Math.floor(tot / 5); have.fill(e); for (let i = 0; i < tot - 5 * e; i++) have[i]++; next += every; } if (have[a.d] > 0) { have[a.d]--; served++; } } return served; }
+const out = {}; for (const every of [0, 5, 3, 2, 1]) { let sum = 0, over = 0, came = 0; for (let k = 1; k <= DAYS; k++) { const arr = arrivals(rng(500000 + k)), n = day(arr, every); sum += n; came += Math.min(arr.length, S); if (n > S) over++; } out[every ? `every ${every} h` : "never"] = { given: +(sum / DAYS).toFixed(1), leftWhileAsked: +((came - sum) / DAYS).toFixed(1), daysOverStock: over }; }
+fs.writeFileSync(new URL("results-share.json", import.meta.url), JSON.stringify({ days: DAYS, kits: S, out }, null, 1) + "\n"); console.log(JSON.stringify(out));

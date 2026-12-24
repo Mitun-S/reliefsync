@@ -165,6 +165,8 @@ In 200 of these camps the real browser signatures and QR texts were used. The ot
 | Uses the name of a listed family that stayed away | all | 226 of 12,802 |
 | The cleverest way: only families that stayed away, with the right family size | 1,952 of 1,952 | 14,343 of 38,899 (37%) |
 
+The hardest false slip uses a listed family that stayed away. It depends on how often the phone calls the checker. The app does this for 1 in 5 families, and 37 of 100 such slips got a kit. With 1 in 3 it was 20, and with 1 in 2 it was 11 ([results](test-code/results-checks.json), 300 made-up camps each). More checks make the queue longer, so we plan to let each camp choose.
+
 The cleverest volunteer was caught in 3,530 of 4,000 camps, after about 4 false slips. If the checker also wrongly says yes to 1 in 5 strangers, 54% get through.
 
 **The price.** With nobody cheating, the checker is called for 20 of 100 families on the list. No honest family was refused in those camps. In the camps with the cleverest volunteer, 2,986 of 209,092 honest families found their name already used and got a help kit. 69 got none, because the help kits had run out.

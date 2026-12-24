@@ -1,0 +1,43 @@
+{
+ "synthetic": true,
+ "plan": "clever: a volunteer uses the names and right sizes of listed families that stayed away",
+ "note": "the constant ONE_IN in app/core.js was changed for this test. The app itself uses 5",
+ "surpriseCheck": {
+  "1 in 2": {
+   "seeds": [
+    211,
+    222,
+    233
+   ],
+   "camps": 300,
+   "falseSlipsTried": 2931,
+   "falseSlipsPaid": 313,
+   "campsCaught": 300,
+   "nobodyCheating": {
+    "camps": 90,
+    "honestCame": 4955,
+    "honestToChecker": 2301,
+    "honestNotOnList": 360,
+    "honestRefused": 0
+   }
+  },
+  "1 in 3": {
+   "seeds": [
+    311,
+    322,
+    333
+   ],
+   "camps": 300,
+   "falseSlipsTried": 2920,
+   "falseSlipsPaid": 578,
+   "campsCaught": 293,
+   "nobodyCheating": {
+    "camps": 90,
+    "honestCame": 5323,
+    "honestToChecker": 1630,
+    "honestNotOnList": 360,
+    "honestRefused": 0
+   }
+  }
+ }
+}

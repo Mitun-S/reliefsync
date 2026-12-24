@@ -33,7 +33,7 @@ There is nothing to install and no account to make.
 1. Press **Cut the network**.
 2. Press **Give 10 slips** at any desk, as often as you like.
 3. Look at the two bars. The usual app goes past the 50 kits in the store. ReliefSync stops.
-4. When a desk reaches 0, press **Hand over 3** at another desk to move units to it.
+4. When a desk reaches 0, press **Hand over 3** at a desk that has units. They go to the desk with the fewest left.
 
 In a hurry? **Show me a busy day** plays this for you. It ends with 66 promises from the usual app and 46 from ReliefSync, for 50 kits.
 
@@ -64,15 +64,9 @@ A phone always knows these three numbers, so it needs no network to answer yes o
 
 ```mermaid
 flowchart LR
-  S[Store<br/>counts the kits] -->|shares units| P1[Desk phone 1]
-  S -->|shares units| P2[Desk phone 2]
-  P1 -->|hands over units by QR code| P2
-  P1 -->|slip| F[Family]
-  P2 -->|slip| F
-  F -->|slip for a kit| S
-  P1 <-->|records| L[Camp laptop<br/>hotspot only]
-  P2 <-->|records| L
-  L --> O[Office copy<br/>daily report]
+  S[Store<br/>counts the kits] -->|units, before the storm| P[Desk phones<br/>each has its own share]
+  P -->|signed slip| F[Family] --> K[Store<br/>gives a kit]
+  P -->|records, when phones meet| L[Camp laptop<br/>hotspot only] --> O[Office<br/>copy and daily report]
 ```
 
 ### What is new, and what is not
@@ -182,5 +176,5 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 
 ## Team
 
-Mitun S (lead, stock engine) · Arjhun VK (phone app) · Gururajan Giridharan (sync and audit) · Darshan Seenivasakumar (quality and field use)
+Mitun S (lead, stock engine) · Arjhun VK (phone app) · Gururajan Giridharan (sync and audit) · Darshan Seenivasakumar (quality and field use)<br>
 Sri Krishna College of Engineering and Technology, Coimbatore

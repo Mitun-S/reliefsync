@@ -1,0 +1,74 @@
+{
+ "source": "Dakshina v1.0 (Roark et al., 2020), CC BY-SA 4.0",
+ "spellingsByPeople": true,
+ "otherDetailsMadeUp": true,
+ "camps": [
+  2401,
+  2402,
+  2403
+ ],
+ "familiesPerCamp": 2000,
+ "languages": {
+  "Bengali": {
+   "nameWords": 99,
+   "spellings": 344,
+   "of": 300,
+   "found": 254,
+   "wrong": 0,
+   "otherSpelling": 255,
+   "otherSpellingFound": 210,
+   "pairs": 6611850,
+   "precision": 1,
+   "recall": 0.847
+  },
+  "Hindi": {
+   "nameWords": 102,
+   "spellings": 150,
+   "of": 300,
+   "found": 290,
+   "wrong": 3,
+   "otherSpelling": 95,
+   "otherSpellingFound": 87,
+   "pairs": 6611850,
+   "precision": 0.99,
+   "recall": 0.967
+  },
+  "Tamil": {
+   "nameWords": 104,
+   "spellings": 648,
+   "of": 300,
+   "found": 240,
+   "wrong": 0,
+   "otherSpelling": 276,
+   "otherSpellingFound": 217,
+   "pairs": 6611850,
+   "precision": 1,
+   "recall": 0.8
+  },
+  "Telugu": {
+   "nameWords": 92,
+   "spellings": 205,
+   "of": 300,
+   "found": 289,
+   "wrong": 3,
+   "otherSpelling": 199,
+   "otherSpellingFound": 190,
+   "pairs": 6611850,
+   "precision": 0.99,
+   "recall": 0.963
+  }
+ },
+ "all": {
+  "nameWords": 397,
+  "spellings": 1347,
+  "of": 1200,
+  "found": 1073,
+  "wrong": 6,
+  "otherSpelling": 825,
+  "otherSpellingFound": 704,
+  "pairs": 26447400,
+  "precision": 0.994,
+  "recall": 0.894,
+  "recallOtherSpelling": 0.853
+ }
+}

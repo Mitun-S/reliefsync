@@ -9,7 +9,8 @@
 | `t-sign.mjs`, `t-dup.mjs`, `t-day.mjs`, `t-oldrule.mjs` | Forged records, duplicates (synthetic names), camp-day outcomes, the first-draft mistake |
 | `t-lost.mjs` | Three ways to settle a lost phone, on the same random camp days. `node t-lost.mjs 1 166667` runs one of the six parts. The totals of seeds 1 to 6 are in `results-lost.json` |
 | `bench.mjs`, `t-routine.mjs` | Speed on the laptop used |
-| `t-app-rule.mjs` | Random camps on the app's own rules. `results-app.json` is the total of seeds 21 to 28 with 6,000 camps each. Add `signature`, `letters`, `once` or `wait` at the end to switch one protection off |
+| `t-app-rule.mjs` | Random camps on the app's own rules, with changed apps, copied slips and a lost store phone. `results-app.json` is the total of seeds 501 to 550 with 400 camps each. Add `signature`, `letters`, `answers`, `once`, `wait`, `limit`, `total` or `backed` at the end to switch one protection off. `CAMP=243` in front plays one camp again |
+| `t-names.mjs` | The same-family check on spellings typed by real people. Needs the Dakshina word lists, see the first lines of the file |
 | `t-app-ui.mjs` | Opens the real app as several offline phones and tries to break it |
 | `families.mjs`, `train-match.mjs`, `t-match.mjs` | Made-up families, learning the points, and scoring the same-family check on camps it never saw |
 | `t-share.mjs` | How often desks must share kits |

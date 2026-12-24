@@ -3,7 +3,7 @@
 Yes, if each phone may promise only its own share of the stock.</p>
 <p align="center"><a href="https://mitun-s.github.io/reliefsync/app/"><b>Open the phone app</b></a> · <a href="https://mitun-s.github.io/reliefsync/demo.html">Try the demo</a> · <a href="https://mitun-s.github.io/reliefsync/film.html">Watch the film</a> · <a href="ReliefSync_Slides.pdf">Slides (PDF)</a> · <a href="test-code">Test code</a></p>
 
-![Six screens of the app: the form, the slip number, the slip check at the store, sharing kits by QR code, the same-family check, and the lost-phone steps](img/app.png)
+![Six screens of the app: the form, the slip number, the slip check at the store with its two questions, sharing kits by QR code, the same-family check, and the second store phone taking over](img/app.png)
 
 ## The problem, in four lines
 
@@ -62,9 +62,9 @@ A phone always knows these three numbers, so it needs no network to answer yes o
 | 2. Sign | One slip uses one unit on that phone | Only the phone's own number matters, so it works with no signal |
 | 3. Hand over | A quiet desk takes units off its own count first, then passes them on by QR code | If the scan fails, units sit unused for a while. None is promised twice |
 | 4. Join | When phones meet, they combine their records | Every record has its own number, so it is counted once, in any order |
-| 5. Collect | The store types the slip number. Each slip gives one kit | A used, copied or made-up slip gets no second kit |
+| 5. Collect | The store types the slip number and asks two things: the age of the family head and the family size. Each slip gives one kit | The answers are not on the slip, so a copied slip is not enough |
 | 6. Check | Similar records get a score, and a person decides | Names are spelt in many ways, so software should not decide alone |
-| 7. Close | If a phone is lost, its units freeze until the store counts its paper slips | Only the units that were truly unused go back to work |
+| 7. Close | If a phone is lost, its units freeze until the store counts its paper slips | Only the units that were truly unused go back to work. If the store phone is lost, a second store phone takes over |
 
 ```mermaid
 flowchart LR
@@ -73,11 +73,20 @@ flowchart LR
   P -->|records, when phones meet| L[Camp laptop<br/>hotspot only] --> O[Office<br/>copy and daily report]
 ```
 
-### How false codes and slips are stopped
+### How cheating is stopped
 
-- Each phone makes its own secret key when it is set up. The key cannot be copied out of the phone.
-- Every code that moves kits is signed with that key. Only phones that got their first kits from the store belong to the camp. Other codes are refused.
-- A slip number looks like **A14-RTLX**: desk A, slip 14, and 4 letters that only that desk and the store can work out. The store checks it with no signal.
+We changed the app of one desk ourselves. It had 10 kits and wrote 25 slips. In the older version the 15 extra slips came first, the store paid 10 of them, and **all 10 honest families were refused**. This is what we changed:
+
+| Attack | What stops it |
+|---|---|
+| A made-up code for kits | Every code is signed with a key that cannot be copied out of the phone. Only phones that got their first kits from the store belong to the camp |
+| A made-up slip number | A slip looks like **A14-RTLX**. Only that desk and the store can work out the 4 letters, with no signal |
+| A copied slip | The letters also depend on the age and the family size, which are not on the slip. After 3 wrong answers the slip waits, and a person decides |
+| A changed app writes extra slips | Slip numbers count up. A desk with 10 kits can only have slips 1 to 10, so slip 11 is refused |
+| A changed app shares kits it never had | Each sharing code says how much the desk gave in all. The next phone refuses if that is more than it ever got |
+| The same kits given to two desks | The store pays for each kit once. When records meet, two signed codes show who did it. **Until then this one can still happen** |
+
+The store also keeps 2 of every 100 kits aside. A family that was refused by mistake gets one, and the reason is saved.
 
 ### What is new, and what is not
 
@@ -116,17 +125,24 @@ This assumes every slip from the lost phone is counted. In the app the store set
 
 ### Trying to cheat the app
 
-48,000 random camps on the rules of the app itself, with restarts, lost phones that come back, false codes and false slips.
+20,000 random camps on the rules of the app itself, with restarts and lost phones that come back. In half of them one desk runs a changed app. In a third of them the store phone is lost and the second one takes over.
 
 | What was tried | Times | Got through |
 |---|---|---|
-| Camps that gave more slips than kits | 48,000 | **0** |
-| False code for kits or for a lost phone | 109,609 | **0** |
-| Slip used a second time | 122,288 | **0** |
-| Guessed slip number | 64,720 | 1, by luck |
-| Real slip told to "join records first" | 243,038 | 365 |
+| Camps where the store paid more slips than it had kits | 20,000 | **0** |
+| False code for kits, for a lost phone or for a second store phone | 37,933 | **0** |
+| Slip above the desk's share, from a changed app | 62,352 | **0** |
+| Sharing kits it never had, from a changed app | 27,711 | **0** |
+| Slip used a second time | 49,820 | **0** |
+| Guessed slip number | 24,215 | 0 |
+| Copied slip, with the two answers guessed | 16,142 | 178 |
+| Second store phone takes over, with one paper slip forgotten | 3,723 | all 3,723 noticed by the count |
 
-Four letters give about 105,000 combinations, so a rare lucky guess is expected. In 480 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a minute. We also switched off each protection in turn, and each time the test found the failure (`results-app.json`).
+**Honest families.** They asked 102,645 times. 2,769 had to wait until records were joined. Then 0 were refused, except in camps where a changed app gave the same kits twice: there 1,161 families were refused. Help kits are for these families. These small test camps keep only one, so not all of them got one.
+
+A guess can be lucky: the age may be 2 years off, so one try at the 4 letters has about 1 chance in 21,000. After 3 wrong tries the slip waits.
+
+In 200 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a few minutes. We also switched off each protection in turn, and each time the test found the failure. Without the number limit, for example, 871 of 1,319 extra slips were paid (`results-app.json`).
 
 ### How often must desks share?
 
@@ -153,7 +169,15 @@ The check compares name, village, last 4 card digits, age and family size. Each 
 | Both together (F1) | 0.86 | 0.95 | **0.98** |
 | Found when a card number is missing | not measured | 71 of 88 | **83 of 88** |
 
-These families are made up, and the generator decides how often a name is spelt differently. Real names can be harder. Eastern and southern Indian first names did about equally well (99 and 97 of 100). We do not report accuracy: a check that never warns would already score 99.99%.
+These families are made up, and our own code decides how a name is misspelt. So we ran a harder test.
+
+**With spellings typed by real people.** Google's [Dakshina](https://github.com/google-research-datasets/dakshina) word lists hold Indian words that native speakers typed in English letters, often in several ways. We picked 397 words that are common names, with 1,347 spellings. Nothing was learned or changed with these lists. Ages, cards and villages are still made up.
+
+| Of 100 repeats, found | Hindi | Telugu | Bengali | Tamil | All |
+|---|---|---|---|---|---|
+| Spelt by real people | 97 | 96 | 85 | 80 | **89** |
+
+1,079 warnings, 6 of them wrong. So it misses more real spellings than made-up ones, most of all in Tamil. We could not test Odia names, because the lists have none. We do not report accuracy: a check that never warns would already score 99.99%.
 
 ## What works today, and what does not
 
@@ -162,12 +186,12 @@ These families are made up, and the generator decides how often a name is spelt 
 | Stock limit | Works: 0 failures in 1,000,000 simulated camp days | `results.json` → `stock` |
 | Lost phone | Works: 0 failures in another 1,000,000 | `results-lost.json` |
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
-| False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed yet | `results-app.json`, `results.json` → `sign` |
-| Finding a family registered twice | Works on made-up names: found 494 of 500 repeats, 13 of 507 warnings were wrong | `results-match.json` |
-| Phone app: slips, sharing by QR code, slip check at the store, lost phone, joining records, same-family check | Works in a desktop browser at phone size, offline: 99 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
-| Camp laptop, office copy, second store phone | **Not built** | |
+| False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed | `results-app.json`, `results.json` → `sign` |
+| Finding a family registered twice | Found 494 of 500 repeats with made-up names, and 1,073 of 1,200 with spellings typed by people | `results-match.json`, `results-names.json` |
+| Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, joining records, same-family check | Works in a desktop browser at phone size, offline: 149 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
+| Camp laptop, office copy | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |
-| Stopping a phone that someone has altered | **Not solved.** An altered phone can write extra slips or pass on kits it does not have. The store refuses slips above the share it knows, and Totals shows a desk that goes below 0 | |
+| Stopping a changed app | **Mostly.** Extra slips and kits it never had are refused. It can still give the same kits twice until records meet, or give real slips to the wrong people | `results-app.json` |
 
 **Tools:** the app is plain JavaScript, keeps its records in the browser (IndexedDB), and uses two small QR libraries. Next come a camp laptop program (Python, FastAPI), and an office database (PostgreSQL). Codes are signed with ECDSA, which is built into the browser. Our early tests used Automerge to join records. The app does not need it, because every record has its own number and is never changed.
 
@@ -185,9 +209,9 @@ npm ci
 node t-stock.mjs 1 5000      # quick check: 5,000 camp days, stock limit
 node t-lost.mjs 1 5000       # quick check: lost phones
 node t-oldrule.mjs           # our first design, and how it broke
-node t-app-rule.mjs 1 1500   # random camps on the app's own rules
+node t-app-rule.mjs 1 400    # random camps on the app's own rules, with cheating phones
 node t-match.mjs             # same-family check on five camps
-node t-app-rule.mjs 3 1000 signature   # the same with one protection off: it should fail
+node t-app-rule.mjs 301 400 limit   # the same with one protection off: extra slips get paid
 node t-app-ui.mjs            # drives the real app, needs Microsoft Edge or BROWSER=chrome
 ```
 
@@ -227,6 +251,7 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 - Network after Cyclone Fani: [Damage, Loss and Needs Assessment, 2019](https://osdma.org/wp-content/uploads/2019/08/Cyclone-Fani-2019-Odisha-DLNA-Report.pdf), Government of Odisha with the World Bank, ADB and UN
 - Yearly drill at Odisha's 909 cyclone and flood shelters: [state release, 19 June 2025](https://inpr.odisha.gov.in/sites/default/files/2025-06/News-OSDMA_19062025EEEE.pdf)
 - Bounded counter: [Balegas and others, 2015](https://arxiv.org/abs/1503.09052)
+- Name spellings: [Dakshina v1.0, Roark and others, 2020](https://github.com/google-research-datasets/dakshina), CC BY-SA 4.0. The lists are not copied into this repository
 
 ## Team
 

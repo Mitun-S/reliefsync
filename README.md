@@ -187,24 +187,25 @@ Three hours did slightly better than two, because its last round came later in t
 
 ### The same family twice
 
-The check compares name, village, last 4 card digits, age and family size. Each match adds points and each mismatch takes some away ([Fellegi and Sunter's method](https://doi.org/10.1080/01621459.1969.10501049)). The points were learned on made-up camps. The table comes from five other camps with 2,000 families each, scored once.
+The check compares name, village, last 4 card digits, age and family size. Each match adds points and each mismatch takes some away ([Fellegi and Sunter's method](https://doi.org/10.1080/01621459.1969.10501049)). The points were learned on made-up camps and on real spellings of other words. The table comes from five other camps with 2,000 families each, scored once.
 
 | | First version | Before we asked the village | Now |
 |---|---|---|---|
 | Of 100 warnings, right (precision) | 77 | 95 | **97** |
 | Of 100 repeats, found (recall) | 98 | 96 | **99** |
 | Both together (F1) | 0.86 | 0.95 | **0.98** |
-| Found when a card number is missing | not measured | 71 of 88 | **83 of 88** |
+| Found when a card number is missing | not measured | 71 of 88 | **85 of 88** |
 
 These families are made up, and our own code decides how a name is misspelt. So we ran a harder test.
 
-**With spellings typed by real people.** Google's [Dakshina](https://github.com/google-research-datasets/dakshina) word lists hold Indian words that native speakers typed in English letters, often in several ways. We picked 397 words that are common names, with 1,347 spellings. Nothing was learned or changed with these lists. Ages, cards and villages are still made up.
+**With spellings typed by real people.** Google's [Dakshina](https://github.com/google-research-datasets/dakshina) word lists hold Indian words that native speakers typed in English letters, often in several ways. We picked 397 words that are common names, with 1,347 spellings. These names were kept out of the learning. Ages, cards and villages are still made up.
 
 | Of 100 repeats, found | Hindi | Telugu | Bengali | Tamil | All |
 |---|---|---|---|---|---|
-| Spelt by real people | 97 | 96 | 85 | 80 | **89** |
+| Before | 98 | 96 | 87 | 85 | 92 |
+| Now | 99 | 98 | 97 | 96 | **98** |
 
-1,079 warnings, 6 of them wrong. So it misses more real spellings than made-up ones, most of all in Tamil. We could not test Odia names, because the lists have none. We do not report accuracy: a check that never warns would already score 99.99%.
+Tamil and Bengali were weak, because our first sound rules were written by hand. So we learned new ones from other words in the same lists: a rule stayed if it brought spellings of one word closer and kept different words apart. "Murugan" and "Murukan" now count as the same name. The price is a few more wrong warnings: 20 of 1,191, before it was 11 of 1,113. A person still decides. We could not test Odia names, because the lists have none. We do not report accuracy: a check that never warns would already score 99.99%.
 
 ## What works today, and what does not
 
@@ -214,7 +215,7 @@ These families are made up, and our own code decides how a name is misspelt. So 
 | Lost phone | Works: 0 failures in another 1,000,000 | `results-lost.json` |
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
 | False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed | `results-app.json`, `results.json` → `sign` |
-| Finding a family registered twice | Found 494 of 500 repeats with made-up names, and 1,073 of 1,200 with spellings typed by people | `results-match.json`, `results-names.json` |
+| Finding a family registered twice | Found 497 of 500 repeats with made-up names, and 1,171 of 1,200 with spellings typed by people | `results-match.json`, `results-names.json` |
 | Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, village list and checker, joining records, same-family check | Works in a desktop browser at phone size, offline: all of about 190 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
 | Camp laptop, office copy | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |

@@ -1,3 +1,4 @@
+// Older step: made-up families only. The points in engine.js now come from train-names.mjs.
 // Learns the evidence weights for the "same family?" check (Fellegi and Sunter's method) and picks the cut-off.
 // Weights from camps 1301-1306, cut-off from camps 1401-1403. The test camps in t-match.mjs are never used here.
 import { nameSim, matchBins, matchScore, rng } from "./engine.js"; import { camp } from "./families.mjs";

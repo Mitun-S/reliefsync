@@ -3,72 +3,72 @@
  "spellingsByPeople": true,
  "otherDetailsMadeUp": true,
  "camps": [
-  2401,
-  2402,
-  2403
+  2411,
+  2412,
+  2413
  ],
  "familiesPerCamp": 2000,
  "languages": {
-  "Bengali": {
-   "nameWords": 99,
-   "spellings": 344,
-   "of": 300,
-   "found": 254,
-   "wrong": 0,
-   "otherSpelling": 255,
-   "otherSpellingFound": 210,
-   "pairs": 6611850,
-   "precision": 1,
-   "recall": 0.847
-  },
   "Hindi": {
    "nameWords": 102,
    "spellings": 150,
    "of": 300,
-   "found": 290,
-   "wrong": 3,
-   "otherSpelling": 95,
+   "found": 297,
+   "wrong": 5,
+   "otherSpelling": 89,
    "otherSpellingFound": 87,
    "pairs": 6611850,
-   "precision": 0.99,
-   "recall": 0.967
+   "precision": 0.983,
+   "recall": 0.99
   },
   "Tamil": {
    "nameWords": 104,
    "spellings": 648,
    "of": 300,
-   "found": 240,
-   "wrong": 0,
-   "otherSpelling": 276,
-   "otherSpellingFound": 217,
+   "found": 288,
+   "wrong": 3,
+   "otherSpelling": 270,
+   "otherSpellingFound": 258,
    "pairs": 6611850,
-   "precision": 1,
-   "recall": 0.8
+   "precision": 0.99,
+   "recall": 0.96
+  },
+  "Bengali": {
+   "nameWords": 99,
+   "spellings": 344,
+   "of": 300,
+   "found": 292,
+   "wrong": 2,
+   "otherSpelling": 245,
+   "otherSpellingFound": 237,
+   "pairs": 6611850,
+   "precision": 0.993,
+   "recall": 0.973
   },
   "Telugu": {
    "nameWords": 92,
    "spellings": 205,
    "of": 300,
-   "found": 289,
-   "wrong": 3,
-   "otherSpelling": 199,
-   "otherSpellingFound": 190,
+   "found": 294,
+   "wrong": 10,
+   "otherSpelling": 194,
+   "otherSpellingFound": 189,
    "pairs": 6611850,
-   "precision": 0.99,
-   "recall": 0.963
+   "precision": 0.967,
+   "recall": 0.98
   }
  },
  "all": {
   "nameWords": 397,
   "spellings": 1347,
   "of": 1200,
-  "found": 1073,
-  "wrong": 6,
-  "otherSpelling": 825,
-  "otherSpellingFound": 704,
+  "found": 1171,
+  "wrong": 20,
+  "otherSpelling": 798,
+  "otherSpellingFound": 771,
   "pairs": 26447400,
-  "precision": 0.994,
-  "recall": 0.894,
-  "recallOtherSpelling": 0.853
+  "precision": 0.983,
+  "recall": 0.976,
+  "recallOtherSpelling": 0.966
  }
 }

@@ -20,39 +20,39 @@
   "f1": 0.859
  },
  "beforeVillage": {
-  "warnings": 505,
+  "warnings": 507,
   "right": 480,
-  "wrong": 25,
+  "wrong": 27,
   "missed": 20,
-  "precision": 0.95,
+  "precision": 0.947,
   "recall": 0.96,
-  "f1": 0.955
+  "f1": 0.953
  },
  "now": {
-  "warnings": 507,
-  "right": 494,
-  "wrong": 13,
-  "missed": 6,
-  "precision": 0.974,
-  "recall": 0.988,
-  "f1": 0.981
+  "warnings": 514,
+  "right": 497,
+  "wrong": 17,
+  "missed": 3,
+  "precision": 0.967,
+  "recall": 0.994,
+  "f1": 0.98
  },
  "nowVillageEmpty": {
-  "warnings": 505,
-  "right": 480,
-  "wrong": 25,
-  "missed": 20,
-  "precision": 0.95,
-  "recall": 0.96,
-  "f1": 0.955
+  "warnings": 576,
+  "right": 494,
+  "wrong": 82,
+  "missed": 6,
+  "precision": 0.858,
+  "recall": 0.988,
+  "f1": 0.918
  },
  "rangeOverCamps": {
   "precision": [
-   0.962,
+   0.952,
    0.98
   ],
   "recall": [
-   0.97,
+   0.98,
    1
   ]
  },
@@ -60,38 +60,38 @@
   "eastern first names": {
    "of": 403,
    "before": 388,
-   "now": 400,
-   "share": 0.993
+   "now": 401,
+   "share": 0.995
   },
   "card given both times": {
    "of": 412,
    "before": 409,
-   "now": 411,
-   "share": 0.998
+   "now": 412,
+   "share": 1
   },
   "same village both times": {
    "of": 483,
    "before": 463,
-   "now": 478,
-   "share": 0.99
+   "now": 480,
+   "share": 0.994
   },
   "southern first names": {
    "of": 97,
    "before": 92,
-   "now": 94,
-   "share": 0.969
+   "now": 96,
+   "share": 0.99
   },
   "card missing once": {
    "of": 88,
    "before": 71,
-   "now": 83,
-   "share": 0.943
+   "now": 85,
+   "share": 0.966
   },
   "another village the second time": {
    "of": 17,
    "before": 17,
-   "now": 16,
-   "share": 0.941
+   "now": 17,
+   "share": 1
   }
  }
 }

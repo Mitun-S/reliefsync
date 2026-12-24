@@ -13,6 +13,7 @@
 | `t-list.mjs` | A volunteer who writes real slips for the wrong people, against the village list and the checker. The totals are in `results-list.json` |
 | `t-names.mjs` | The same-family check on spellings typed by real people. Needs the Dakshina word lists, see the first lines of the file |
 | `t-app-ui.mjs` | Opens the real app as several offline phones and tries to break it |
+| `train-names.mjs` | Learns the points of the same-family check, with real spellings of words that are not in the test |
 | `families.mjs`, `train-match.mjs`, `t-match.mjs` | Made-up families, learning the points, and scoring the same-family check on camps it never saw |
 | `t-share.mjs` | How often desks must share kits |
 | `scenario.mjs` | Writes the camp day used by the twin and the slides |

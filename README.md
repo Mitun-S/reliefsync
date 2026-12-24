@@ -3,7 +3,7 @@
 Yes, if each phone may promise only its own share of the stock.</p>
 <p align="center"><a href="https://mitun-s.github.io/reliefsync/app/"><b>Open the phone app</b></a> · <a href="https://mitun-s.github.io/reliefsync/demo.html">Try the demo</a> · <a href="https://mitun-s.github.io/reliefsync/film.html">Watch the film</a> · <a href="ReliefSync_Slides.pdf">Slides (PDF)</a> · <a href="test-code">Test code</a></p>
 
-![Five screens of the app: the form, the slip number, the stop at 0, sharing kits by QR code, and the same-family check](img/app.png)
+![Six screens of the app: the form, the slip number, the slip check at the store, sharing kits by QR code, the same-family check, and the lost-phone steps](img/app.png)
 
 ## The problem, in four lines
 
@@ -62,8 +62,9 @@ A phone always knows these three numbers, so it needs no network to answer yes o
 | 2. Sign | One slip uses one unit on that phone | Only the phone's own number matters, so it works with no signal |
 | 3. Hand over | A quiet desk takes units off its own count first, then passes them on by QR code | If the scan fails, units sit unused for a while. None is promised twice |
 | 4. Join | When phones meet, they combine their records | Every record has its own number, so it is counted once, in any order |
-| 5. Check | Similar records get a score, and a person decides | Names are spelt in many ways, so software should not decide alone |
-| 6. Close | If a phone is lost, its units freeze until the store counts its paper slips | Only the units that were truly unused go back to work |
+| 5. Collect | The store types the slip number. Each slip gives one kit | A used, copied or made-up slip gets no second kit |
+| 6. Check | Similar records get a score, and a person decides | Names are spelt in many ways, so software should not decide alone |
+| 7. Close | If a phone is lost, its units freeze until the store counts its paper slips | Only the units that were truly unused go back to work |
 
 ```mermaid
 flowchart LR
@@ -71,6 +72,12 @@ flowchart LR
   P -->|signed slip| F[Family] --> K[Store<br/>gives a kit]
   P -->|records, when phones meet| L[Camp laptop<br/>hotspot only] --> O[Office<br/>copy and daily report]
 ```
+
+### How false codes and slips are stopped
+
+- Each phone makes its own secret key when it is set up. The key cannot be copied out of the phone.
+- Every code that moves kits is signed with that key. Only phones that got their first kits from the store belong to the camp. Other codes are refused.
+- A slip number looks like **A14-RTLX**: desk A, slip 14, and 4 letters that only that desk and the store can work out. The store checks it with no signal.
 
 ### What is new, and what is not
 
@@ -105,7 +112,21 @@ The strict limit has a price. Without hand-overs, about 62 kits wait at quiet de
 | Never free its units | 0 | about 46 |
 | **Count its paper slips (ours)** | **0** | **0** |
 
-This assumes every slip from the lost phone is counted. The slips are numbered to make that possible.
+This assumes every slip from the lost phone is counted. In the app the store sets a last time for those slips. Kits are freed only after that time, and only when every other desk has confirmed that it takes nothing more from the lost phone.
+
+### Trying to cheat the app
+
+48,000 random camps on the rules of the app itself, with restarts, lost phones that come back, false codes and false slips.
+
+| What was tried | Times | Got through |
+|---|---|---|
+| Camps that gave more slips than kits | 48,000 | **0** |
+| False code for kits or for a lost phone | 109,609 | **0** |
+| Slip used a second time | 122,288 | **0** |
+| Guessed slip number | 64,720 | 1, by luck |
+| Real slip told to "join records first" | 243,038 | 365 |
+
+Four letters give about 105,000 combinations, so a rare lucky guess is expected. In 480 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a minute. We also switched off each protection in turn, and each time the test found the failure (`results-app.json`).
 
 ### How often must desks share?
 
@@ -123,15 +144,16 @@ Three hours did slightly better than two, because its last round came later in t
 
 ### The same family twice
 
-The check compares name, last 4 card digits, age and family size. Each match adds points and each mismatch takes some away ([Fellegi and Sunter's method](https://doi.org/10.1080/01621459.1969.10501049)). The points were learned on made-up camps. The table comes from five other camps with 2,000 families each, scored once.
+The check compares name, village, last 4 card digits, age and family size. Each match adds points and each mismatch takes some away ([Fellegi and Sunter's method](https://doi.org/10.1080/01621459.1969.10501049)). The points were learned on made-up camps. The table comes from five other camps with 2,000 families each, scored once.
 
-| | First version | Now |
-|---|---|---|
-| Of 100 warnings, right (precision) | 79 | **96** |
-| Of 100 repeats, found (recall) | 97 | 95 |
-| Both together (F1) | 0.87 | **0.95** |
+| | First version | Before we asked the village | Now |
+|---|---|---|---|
+| Of 100 warnings, right (precision) | 77 | 95 | **97** |
+| Of 100 repeats, found (recall) | 98 | 96 | **99** |
+| Both together (F1) | 0.86 | 0.95 | **0.98** |
+| Found when a card number is missing | not measured | 71 of 88 | **83 of 88** |
 
-**Weak spot:** when a card number is missing, it finds only 74 of 100. Eastern and southern Indian first names did equally well (95 and 94 of 100). We do not report accuracy: a check that never warns would already score 99.99%.
+These families are made up, and the generator decides how often a name is spelt differently. Real names can be harder. Eastern and southern Indian first names did about equally well (99 and 97 of 100). We do not report accuracy: a check that never warns would already score 99.99%.
 
 ## What works today, and what does not
 
@@ -140,14 +162,14 @@ The check compares name, last 4 card digits, age and family size. Each match add
 | Stock limit | Works: 0 failures in 1,000,000 simulated camp days | `results.json` → `stock` |
 | Lost phone | Works: 0 failures in another 1,000,000 | `results-lost.json` |
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
-| Changed or forged records are rejected | Works in the tests: 2,000 of 2,000. **Not in the app yet** | `results.json` → `sign` |
-| Finding a family registered twice | Works on made-up names: found 473 of 500 repeats, 20 of 493 warnings were wrong | `results-match.json` |
-| Phone app: slips, sharing by QR code, joining records, same-family check | Works in a desktop browser at phone size, offline: 68 checks passed, with a simulated camera. In 48,000 random camps it never passed the stock. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
-| Lost-phone screen, camp laptop, office copy | **Not built** | |
+| False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed yet | `results-app.json`, `results.json` → `sign` |
+| Finding a family registered twice | Works on made-up names: found 494 of 500 repeats, 13 of 507 warnings were wrong | `results-match.json` |
+| Phone app: slips, sharing by QR code, slip check at the store, lost phone, joining records, same-family check | Works in a desktop browser at phone size, offline: 99 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
+| Camp laptop, office copy, second store phone | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |
-| Stopping a phone that someone has altered | **Not possible with this design.** The signature shows which phone wrote a false slip | |
+| Stopping a phone that someone has altered | **Not solved.** An altered phone can write extra slips or pass on kits it does not have. The store refuses slips above the share it knows, and Totals shows a desk that goes below 0 | |
 
-**Tools:** the app is plain JavaScript, keeps its records in the browser (IndexedDB), and uses two small QR libraries. Next come a camp laptop program (Python, FastAPI), an office database (PostgreSQL) and signed codes. Our early tests used Automerge to join records. The app does not need it, because every record has its own number and is never changed.
+**Tools:** the app is plain JavaScript, keeps its records in the browser (IndexedDB), and uses two small QR libraries. Next come a camp laptop program (Python, FastAPI), and an office database (PostgreSQL). Codes are signed with ECDSA, which is built into the browser. Our early tests used Automerge to join records. The app does not need it, because every record has its own number and is never changed.
 
 **Planned trials:** first a campus drill with 5 phones and 30 mock families, timed against paper. Then one cyclone shelter's yearly drill, if the authorities agree. We have not contacted them yet.
 
@@ -165,6 +187,7 @@ node t-lost.mjs 1 5000       # quick check: lost phones
 node t-oldrule.mjs           # our first design, and how it broke
 node t-app-rule.mjs 1 1500   # random camps on the app's own rules
 node t-match.mjs             # same-family check on five camps
+node t-app-rule.mjs 3 1000 signature   # the same with one protection off: it should fail
 node t-app-ui.mjs            # drives the real app, needs Microsoft Edge or BROWSER=chrome
 ```
 
@@ -195,7 +218,7 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 
 ## Privacy
 
-- The plan is to store a name, an age and the last 4 digits of a ration card. No full ID number.
+- The plan is to store a name, a village, an age, a family size and the last 4 digits of a ration card. No full ID number.
 - Everything in this repository is synthetic. It holds no real family's data.
 - What you type in the demo stays in your browser.
 
@@ -207,5 +230,5 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 
 ## Team
 
-Mitun S (lead, stock engine) · Arjhun VK (phone app) · Gururajan Giridharan (sync and audit) · Darshan Seenivasakumar (quality and field use)<br>
+Team codersnextDoor: Mitun S (team leader) · Gururajan Giridharan · Arjhun VK · Darshan Seenivasakumar · R. Shahanaa<br>
 Sri Krishna College of Engineering and Technology, Coimbatore

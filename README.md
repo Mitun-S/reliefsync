@@ -155,7 +155,7 @@ The runs start from fixed seeds, so the counts repeat. Speeds depend on the comp
 |---|---|
 | `demo.html` | the demo, in one file that works offline |
 | `film.html`, `ReliefSync_Film.mp4` | one camp day in 84 seconds |
-| `ReliefSync_Slides.pdf` | the idea in 15 slides |
+| `ReliefSync_Slides.pdf` | the idea in 13 slides |
 | `ReliefSync_Proposal.pdf` | an earlier, longer write-up, without the lost-phone comparison |
 | `test-code/engine.js` | the stock rule, records, lost-phone closing and family check, with no dependencies |
 | `test-code/t-*.mjs` | the tests |

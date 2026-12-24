@@ -1,67 +1,97 @@
 {
  "synthetic": true,
- "camps": 5,
+ "camps": [
+  2301,
+  2302,
+  2303,
+  2304,
+  2305
+ ],
  "familiesPerCamp": 2000,
  "pairs": 11019750,
  "planted": 500,
- "old": {
-  "warnings": 613,
-  "right": 487,
-  "wrong": 126,
-  "missed": 13,
-  "precision": 0.794,
-  "recall": 0.974,
-  "f1": 0.875
+ "handMade": {
+  "warnings": 638,
+  "right": 489,
+  "wrong": 149,
+  "missed": 11,
+  "precision": 0.766,
+  "recall": 0.978,
+  "f1": 0.859
  },
- "new": {
-  "warnings": 493,
-  "right": 473,
-  "wrong": 20,
-  "missed": 27,
-  "precision": 0.959,
-  "recall": 0.946,
-  "f1": 0.953
+ "beforeVillage": {
+  "warnings": 505,
+  "right": 480,
+  "wrong": 25,
+  "missed": 20,
+  "precision": 0.95,
+  "recall": 0.96,
+  "f1": 0.955
+ },
+ "now": {
+  "warnings": 507,
+  "right": 494,
+  "wrong": 13,
+  "missed": 6,
+  "precision": 0.974,
+  "recall": 0.988,
+  "f1": 0.981
+ },
+ "nowVillageEmpty": {
+  "warnings": 505,
+  "right": 480,
+  "wrong": 25,
+  "missed": 20,
+  "precision": 0.95,
+  "recall": 0.96,
+  "f1": 0.955
  },
  "rangeOverCamps": {
   "precision": [
-   0.942,
+   0.962,
    0.98
   ],
   "recall": [
-   0.93,
-   0.97
+   0.97,
+   1
   ]
  },
  "foundByGroup": {
   "eastern first names": {
-   "of": 393,
-   "found": 372,
-   "share": 0.947
-  },
-  "card given both times": {
-   "of": 409,
-   "found": 406,
+   "of": 403,
+   "before": 388,
+   "now": 400,
    "share": 0.993
   },
-  "first name cut to one letter": {
-   "of": 98,
-   "found": 94,
-   "share": 0.959
+  "card given both times": {
+   "of": 412,
+   "before": 409,
+   "now": 411,
+   "share": 0.998
+  },
+  "same village both times": {
+   "of": 483,
+   "before": 463,
+   "now": 478,
+   "share": 0.99
   },
   "southern first names": {
-   "of": 107,
-   "found": 101,
-   "share": 0.944
-  },
-  "first name written out": {
-   "of": 402,
-   "found": 379,
-   "share": 0.943
+   "of": 97,
+   "before": 92,
+   "now": 94,
+   "share": 0.969
   },
   "card missing once": {
-   "of": 91,
-   "found": 67,
-   "share": 0.736
+   "of": 88,
+   "before": 71,
+   "now": 83,
+   "share": 0.943
+  },
+  "another village the second time": {
+   "of": 17,
+   "before": 17,
+   "now": 16,
+   "share": 0.941
   }
  }
 }

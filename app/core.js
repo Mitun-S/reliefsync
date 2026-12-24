@@ -1,131 +1,192 @@
 // What the app may and may not do. No screen or storage code here, so the tests can run the same file.
-// state = { meta: { me, name, role, camp } | null, ops: Map(id -> record) }. Each function returns what to save, and never changes state itself.
-import { fold, canonical, matchScore, CUT } from "../test-code/engine.js";
+// state = { meta: { me, name, role, camp, root } | null, keys, ops: Map(id -> record) }. Functions return what to save ({ add, meta, keys }) and never change state themselves.
+// Trust: the camp code is a short print of the store phone's key. The store signs every first hand-over, so it decides which phones belong to the camp.
+import { fold, valid, canonical, matchScore, CUT } from "../test-code/engine.js";
+import { lock as real, ABC, LETTERS, b64, un64 } from "./lock.js";
+let L = real; export const useLock = (x) => { L = x; };                 // the tests swap in a fast stand-in for the big runs
 
 export class Stop extends Error {}                       // a problem the volunteer can understand and fix
 const stop = (m) => { throw new Stop(m); };
-const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";           // no I, O, 0 or 1, because they look alike on paper
 export const newId = (n, rnd = (k) => crypto.getRandomValues(new Uint8Array(k))) => [...rnd(n)].map((x) => ABC[x % 32]).join("");
 const isId = (x, n) => typeof x === "string" && x.length === n && [...x].every((c) => ABC.includes(c));
-const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi;
-const text = (x, n) => typeof x === "string" && x.length <= n;
-const MAX = 100000;
+const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi, text = (x, n) => typeof x === "string" && x.length <= n;
+const MAX = 100000, NO = /^[A-Z]{1,2}$/, SIGNED = new Set(["stock", "transfer", "lost", "ack", "close"]), STORE_ONLY = new Set(["stock", "lost", "close", "collect"]);
 
 // ---------- reading the records ----------
+export const all = (s, t) => [...s.ops.values()].filter((o) => o.t === t);
 export const picture = (s) => fold(s.ops.values());
-export const kitsHere = (s) => (s.meta ? picture(s).rights[s.meta.me] ?? 0 : 0);
-export const names = (s) => { const n = {}; for (const o of s.ops.values()) if (o.t === "hello") n[o.by] = o.name; return n; };
-const nextSeq = (s) => { let m = 0; for (const o of s.ops.values()) if (o.by === s.meta.me) m = Math.max(m, +o.id.split(":")[1]); return m + 1; };
-function writer(s, meta = s.meta) { let q = s.meta ? nextSeq(s) : 1; return (o) => ({ id: `${meta.me}:${q++}`, by: meta.me, ...o }); }
+export const kitsHere = (s) => (s.meta ? Math.max(0, picture(s).rights[s.meta.me] ?? 0) : 0);
+export const names = (s) => Object.fromEntries(all(s, "hello").map((o) => [o.by, o.name]));
+export const isStore = (s) => s.meta?.role === "store";
+export const villages = (s) => all(s, "stock")[0]?.vil ?? [];
+export const lostNow = (s) => { const done = new Set(all(s, "close").flatMap((o) => Object.keys(o.used))); return all(s, "lost").filter((o) => !done.has(o.d)); };
+export const isLost = (s, d) => all(s, "lost").some((o) => o.d === d);
+const closedSet = (s) => new Set(all(s, "close").flatMap((o) => Object.keys(o.used)));
+const seqOf = (id) => +id.split(":")[1];
+const nextSeq = (s) => { let m = 0; for (const o of s.ops.values()) if (o.by === s.meta.me) m = Math.max(m, seqOf(o.id)); return m + 1; };
+function writer(s, meta = s.meta, keys = s.keys) { let q = s.meta ? nextSeq(s) : 1; return async (o) => { const op = { id: `${meta.me}:${q++}`, by: meta.me, ...o }; if (SIGNED.has(o.t)) op.sig = await L.sign(keys, meta.camp + canonical(op)); return op; }; }
+const first = (list, root) => { const m = new Map(); for (const o of list) if (o.t === "transfer" && o.from === root) { const x = m.get(o.to); if (!x || seqOf(o.id) < seqOf(x.id)) m.set(o.to, o); } return m; };       // the store's first hand-over to each desk
+export const desks = (s) => first(s.ops.values(), s.meta.root);
+export const letterOf = (s, d) => (d === s.meta.root ? "S" : desks(s).get(d)?.no);
+const nthLetter = (n) => { const a = "ABCDEFGHJKLMNPQRTUVWXY"; return n < 22 ? a[n] : a[Math.floor(n / 22) - 1] + a[n % 22]; };
 
 // ---------- things a volunteer can do ----------
-export function setup(s, { name, role, stock, me = newId(5), camp = newId(4) }) {
+export async function setup(s, { name, role, stock, vil = "", me = newId(5) }) {
   if (s.meta) stop("This phone is already set up.");
   name = (name || "").trim(); if (!name || name.length > 24) stop("Type a short name for this phone, like Desk 1.");
-  const meta = { me, name, role, camp: role === "store" ? camp : null }, w = writer(s, meta), add = [w({ t: "hello", name })];
-  if (role === "store") { if (!whole(stock, 1, MAX)) stop("Type how many kits the store has."); add.push(w({ t: "stock", q: stock, holder: me })); }
-  return { meta, add };
+  const list = [...new Set(vil.split(/[,\n]/).map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean))]; if (list.length > 30 || list.some((x) => x.length > 24)) stop("Type up to 30 villages, with short names.");
+  if (role === "store" && !whole(stock, 1, MAX)) stop("Type how many kits the store has.");
+  const keys = await L.make(), camp = role === "store" ? await L.print(keys.pub) : null, meta = { me, name, role, camp, root: role === "store" ? me : null }, w = writer(s, meta, keys);
+  const add = [await w({ t: "hello", name, k: keys.pub })]; if (role === "store") add.push(await w({ t: "stock", q: stock, holder: me, vil: list }));
+  return { meta, keys, add };
 }
 export function cleanFamily(f) {
-  const name = (f.name || "").trim().replace(/\s+/g, " "), card = (f.card || "").trim();
+  const name = (f.name || "").trim().replace(/\s+/g, " "), card = (f.card || "").trim(), vil = (f.vil || "").trim();
   if (!name || name.length > 60) stop("Type the name of the head of the family.");
   if (!/^(\d{4})?$/.test(card)) stop("Type the last 4 digits of the ration card, or leave it empty.");
   if (!whole(f.age, 18, 120)) stop("Type an age between 18 and 120.");
   if (!whole(f.mem, 1, 30)) stop("Type how many people are in the family.");
-  return { name, card, age: f.age, mem: f.mem };
+  if (vil.length > 24) stop("The village name is too long."); return { name, card, age: f.age, mem: f.mem, vil };
 }
-export function slip(s, family, at) {
+const slipText = (camp, no, n) => `slip|${camp}|${no}${n}`;
+export async function slip(s, family, at) {
   const f = cleanFamily(family); if (!s.meta) stop("Set up this phone first.");
+  if (isLost(s, s.meta.me)) stop("The store reported this phone as lost. It cannot give slips.");
   if (kitsHere(s) < 1) stop("No kits left on this phone.");                                       // THE RULE
-  const w = writer(s), fam = w({ t: "register", ...f }), op = w({ t: "issue", q: 1, fam: fam.id, at });
-  return { add: [fam, op], no: slipNo(s, op) };
+  const no = letterOf(s, s.meta.me), n = all(s, "issue").filter((o) => o.by === s.meta.me).length + 1, root = s.ops.get(s.meta.root + ":1").k, w = writer(s);
+  const fam = await w({ t: "register", ...f }), op = await w({ t: "issue", q: 1, fam: fam.id, n, c: await L.letters(s.keys, root, slipText(s.meta.camp, no, n)), at });
+  return { add: [fam, op], no: `${no}${n}-${op.c}` };
 }
-export function slipNo(s, op) { let n = 1; const my = +op.id.split(":")[1]; for (const o of s.ops.values()) if (o.t === "issue" && o.by === op.by && +o.id.split(":")[1] < my) n++; return `${op.by}-${String(n).padStart(3, "0")}`; }
-export function share(s, { camp, ops }, q, at) {
-  const hello = ops[0]; if (!s.meta?.camp) stop("This phone has no kits to share yet."); if (camp) sameCamp(s, camp);
-  if (hello.by === s.meta.me) stop("That is this phone's own code. Scan the other phone.");
+export const slipNo = (s, o) => `${letterOf(s, o.by) ?? "?"}${o.n}-${o.c}`;
+export async function share(s, code, q, at) {
+  if (!s.meta?.camp) stop("This phone has no kits to share yet."); if (code.camp) sameCamp(s, code.camp);
+  const hello = code.ops[0], to = hello.by; if (to === s.meta.me) stop("That is this phone's own code. Scan the other phone.");
+  if (isLost(s, s.meta.me)) stop("The store reported this phone as lost. It cannot share kits.");
+  if (isLost(s, to)) stop("That phone was reported lost. On that phone, open Totals and choose Start again.");
   if (!whole(q, 1, MAX)) stop("Type how many kits to share.");
   const have = kitsHere(s); if (q > have) stop(`This phone has only ${have} to share.`);           // only the holder gives
-  const op = writer(s)({ t: "transfer", from: s.meta.me, to: hello.by, q, at });
-  return { add: [...fresh(s, [hello]), op], op };
+  if (!okRecord(hello)) stop("This code does not make sense."); const old = s.ops.get(hello.id); if (old && canonical(old) !== canonical(hello)) stop("Another phone already uses this name and number. Start again on that phone.");
+  const o = { t: "transfer", from: s.meta.me, to, q, at }, add = [];
+  if (isStore(s)) { const d = desks(s); o.no = d.get(to)?.no ?? nthLetter(d.size); o.kh = await L.print(hello.k); if (!old) add.push(hello); }
+  else { if (!code.camp) stop("That phone must get its first kits from the store."); add.push(...(await vet(s, code.ops))); }
+  const op = await writer(s)(o); return { add: [...add, op], op };
 }
-export function decide(s, a, b, same) { return { add: [writer(s)({ t: "decide", a, b, same })] }; }
+export async function decide(s, a, b, same) { return { add: [await writer(s)({ t: "decide", a, b, same })] }; }
+
+// ---------- the store: one slip, one kit ----------
+const got = (s, set) => { let n = 0; for (const o of valid(s.ops.values())) if (o.t === "transfer") { if (set.has(o.to)) n += o.q; if (set.has(o.from)) n -= o.q; } else if (o.t === "stock" && set.has(o.by)) n += o.q; else if (o.t === "close" && set.has(o.holder)) n += o.released; return n; };
+const collected = (s, set) => all(s, "collect").filter((o) => set.has(o.d)).length;
+export async function collect(s, raw, at) {
+  if (!isStore(s)) stop("Only the store phone checks slips.");
+  const m = /^([A-Z]{1,2})(\d{1,6})([A-Z]{4})$/.exec(String(raw).toUpperCase().replace(/[\s.\-]/g, "")); if (!m) return { say: "wrong", why: "A slip number looks like B14-RTLX." };
+  const n = +m[2], d = m[1] === "S" ? s.meta.me : [...desks(s)].find(([, o]) => o.no === m[1])?.[0], k = d && s.ops.get(d + ":1")?.k;
+  if (!k || m[3] !== (await L.letters(s.keys, k, slipText(s.meta.camp, m[1], n)))) return { say: "wrong", why: "The number and the letters do not belong together. Read the slip again." };
+  const before = all(s, "collect").find((o) => o.d === d && o.n === n); if (before) return { say: "used", at: before.at };
+  if (closedSet(s).has(d)) return { say: "late", why: "Slips from this lost phone have ended. Send the family to a desk for a new slip." };
+  const open = new Set(lostNow(s).map((o) => o.d)), set = open.has(d) ? open : new Set([d]);
+  if (collected(s, set) >= got(s, set)) return { say: "join", why: "This desk's share is used up, as far as the store knows. Join records with that desk, then try again." };
+  const op = await writer(s)({ t: "collect", d, n, at }), rec = all(s, "issue").find((o) => o.by === d && o.n === n); return { say: "give", add: [op], family: rec && s.ops.get(rec.fam) };
+}
+
+// ---------- the store: a phone is lost ----------
+export async function reportLost(s, d, until, at) {
+  if (!isStore(s)) stop("Only the store phone can report a lost phone."); if (!desks(s).has(d)) stop("Choose a desk phone."); if (isLost(s, d)) stop("This phone is already reported."); if (!whole(until, 0, 1e11)) stop("Choose a time.");
+  return { add: [await writer(s)({ t: "lost", d, until, at })] };
+}
+export function waitingFor(s) {      // desks that have not confirmed every open report yet
+  const open = lostNow(s), gone = new Set(all(s, "lost").map((o) => o.d)), ack = new Set(all(s, "ack").map((o) => o.by + o.lost)), out = [];
+  for (const [d, f] of desks(s)) if (!gone.has(d) && open.some((o) => seqOf(f.id) < seqOf(o.id) && !ack.has(d + o.id))) out.push(d); return out;
+}
+export async function closeLost(s, at) {
+  if (!isStore(s)) stop("Only the store phone can do this."); const open = lostNow(s); if (!open.length) stop("No phone is reported lost.");
+  if (waitingFor(s).length) stop("Some desks have not confirmed yet."); if (open.some((o) => at < o.until)) stop("The last time for these slips has not come yet.");
+  const used = {}, known = {}, set = new Set(open.map((o) => o.d)); for (const d of [...set].sort()) { used[d] = collected(s, new Set([d])); known[d] = all(s, "transfer").filter((o) => o.from === d).map((o) => o.id).sort(); }
+  const released = Math.max(0, got(s, set) - collected(s, set)); return { add: [await writer(s)({ t: "close", used, known, released, holder: s.meta.me, at })], released };
+}
 
 // ---------- checking records that come from another phone ----------
+const isOp = (x) => typeof x === "string" && /^[A-Z2-9]{5}:[1-9]\d{0,6}$/.test(x);
 export function okRecord(o) {
-  if (!o || typeof o !== "object" || !isId(o.by, 5) || typeof o.id !== "string") return false;
-  const [by, n, ...more] = o.id.split(":"); if (by !== o.by || more.length || !/^[1-9]\d{0,6}$/.test(n)) return false;
-  if (o.t === "hello") return text(o.name, 24) && o.name.length > 0;
-  if (o.t === "stock") return whole(o.q, 1, MAX) && o.holder === o.by;
-  if (o.t === "transfer") return o.from === o.by && isId(o.to, 5) && o.to !== o.from && whole(o.q, 1, MAX);
-  if (o.t === "issue") return o.q === 1 && typeof o.fam === "string";
-  if (o.t === "register") return text(o.name, 60) && /^(\d{4})?$/.test(o.card) && whole(o.age, 0, 130) && whole(o.mem, 1, 30);
-  if (o.t === "decide") return typeof o.a === "string" && typeof o.b === "string" && typeof o.same === "boolean";
+  if (!o || typeof o !== "object" || !isId(o.by, 5) || !isOp(o.id) || !o.id.startsWith(o.by + ":")) return false;
+  if (SIGNED.has(o.t) && !(typeof o.sig === "string" && /^[\w-]{86}$/.test(o.sig))) return false;
+  if (o.t === "hello") return o.id === o.by + ":1" && text(o.name, 24) && o.name.length > 0 && typeof o.k === "string" && /^[\w-]{174}$/.test(o.k);
+  if (o.t === "stock") return whole(o.q, 1, MAX) && o.holder === o.by && Array.isArray(o.vil) && o.vil.length <= 30 && o.vil.every((x) => text(x, 24));
+  if (o.t === "transfer") return o.from === o.by && isId(o.to, 5) && o.to !== o.from && whole(o.q, 1, MAX) && (o.no === undefined ? o.kh === undefined : NO.test(o.no) && isId(o.kh, 12));
+  if (o.t === "issue") return o.q === 1 && isOp(o.fam) && whole(o.n, 1, 1e6) && typeof o.c === "string" && o.c.length === 4 && [...o.c].every((c) => LETTERS.includes(c));
+  if (o.t === "register") return text(o.name, 60) && /^(\d{4})?$/.test(o.card) && whole(o.age, 0, 130) && whole(o.mem, 1, 30) && text(o.vil, 24);
+  if (o.t === "decide") return isOp(o.a) && isOp(o.b) && typeof o.same === "boolean";
+  if (o.t === "lost") return isId(o.d, 5) && whole(o.until, 0, 1e11);
+  if (o.t === "ack") return isOp(o.lost);
+  if (o.t === "close") return o.holder === o.by && whole(o.released, 0, MAX) && !!o.used && !!o.known && Object.keys(o.used).length > 0 && Object.entries(o.used).every(([d, n]) => isId(d, 5) && whole(n, 0, MAX) && Array.isArray(o.known[d]) && o.known[d].every(isOp));
   return false;
 }
-function fresh(s, list) {      // all or nothing: one bad record refuses the whole code
-  const add = [], seen = new Map();
+async function vet(s, list, meta = s.meta) {      // all or nothing: one bad record refuses the whole code
+  const add = [], fresh = new Map();
   for (const o of list) {
     if (!okRecord(o)) stop("This code has a record that does not make sense. Nothing was added.");
-    const old = s.ops.get(o.id) ?? seen.get(o.id);
+    const old = s.ops.get(o.id) ?? fresh.get(o.id);
     if (old) { if (canonical(old) !== canonical(o)) stop("Two different records have the same number. Nothing was added. Keep both phones and ask the store."); continue; }
-    if (o.by === s.meta?.me) stop("This code has records from this phone that it no longer has. Nothing was added. Ask the store.");
-    seen.set(o.id, o); add.push(o);
+    if (o.by === meta.me) stop("This code has records from this phone that it no longer has. Nothing was added. Ask the store.");
+    fresh.set(o.id, o); add.push(o);
   }
+  const get = (id) => s.ops.get(id) ?? fresh.get(id), no = () => stop("This code was not made by a phone of this camp. Nothing was added."), root = get(meta.root + ":1");
+  if (!root || (await L.print(root.k)) !== meta.camp) no();
+  const prints = new Map(); for (const o of [...s.ops.values(), ...add]) if (o.t === "transfer" && o.by === meta.root && o.kh) { if (fresh.has(o.id) && !(await L.verify(root.k, meta.camp + canonical(o), o.sig))) no(); if ((prints.get(o.to) ?? o.kh) !== o.kh) no(); prints.set(o.to, o.kh); }
+  const member = new Map(); const belongs = async (d) => { if (d === meta.root) return root; if (!member.has(d)) { const h = get(d + ":1"); member.set(d, h && prints.has(d) && (await L.print(h.k)) === prints.get(d) ? h : null); } return member.get(d); };
+  for (const o of add) { const h = await belongs(o.by); if (!h) no(); if (STORE_ONLY.has(o.t) && o.by !== meta.root) no(); if (o.t === "transfer" && (o.by === meta.root) !== !!o.no) no(); if (SIGNED.has(o.t) && !(await L.verify(h.k, meta.camp + canonical(o), o.sig))) no(); }
   return add;
 }
 const sameCamp = (s, camp) => { if (s.meta.camp && camp !== s.meta.camp) stop("This code is from a different camp."); };
-export function take(s, { camp, ops }) {      // scan of a "kits for you" code
-  if (!s.meta) stop("Set up this phone first."); sameCamp(s, camp);
-  const op = ops.find((o) => o.t === "transfer"); if (!op) stop("This code has no kits in it.");
-  if (op.to !== s.meta.me) stop("These kits are for another phone. Nothing was added.");
-  const again = s.ops.has(op.id), add = fresh(s, ops);
-  return { meta: s.meta.camp ? undefined : { ...s.meta, camp }, add, q: again ? 0 : op.q, again, from: op.from };
+async function confirmLost(s, add) {      // a desk confirms a lost report as soon as it hears of it. After that it takes nothing more from that phone.
+  if (isStore(s)) return []; const n = { ...s, ops: new Map([...s.ops, ...add.map((o) => [o.id, o])]) }, mine = new Set(all(n, "ack").filter((o) => o.by === s.meta.me).map((o) => o.lost)), w = writer(s), out = [];
+  for (const o of lostNow(n)) if (o.d !== s.meta.me && !mine.has(o.id)) out.push(await w({ t: "ack", lost: o.id })); return out;
 }
-export function join(s, { camp, ops }) {      // scan of another phone's records
+export async function take(s, { camp, ops }) {      // scan of a "kits for you" code
+  if (!s.meta) stop("Set up this phone first."); if (isStore(s) && !s.meta.camp) stop("Set up this phone first."); sameCamp(s, camp);
+  const op = ops.at(-1); if (op?.t !== "transfer") stop("This code has no kits in it.");
+  if (op.to !== s.meta.me) stop("These kits are for another phone. Nothing was added.");
+  if (s.ops.has(op.id)) { await vet(s, ops); return { add: [], q: 0, again: true, from: op.from }; }
+  let meta = s.meta; if (!meta.camp) { const h = ops.find((o) => o.t === "hello" && o.by === op.from); if (!h || !okRecord(h) || (await L.print(h.k)) !== camp) stop("Get the first kits from the store phone."); meta = { ...meta, camp, root: op.from }; }
+  if (isLost(s, op.from)) stop("That phone was reported lost. Its kits cannot be used. Nothing was added.");
+  const add = await vet(s, ops, meta), t = { ...s, meta }; return { meta: meta === s.meta ? undefined : meta, add: [...add, ...(await confirmLost(t, add))], q: op.q, again: false, from: op.from };
+}
+export async function join(s, { camp, ops }) {      // scan of another phone's records
   if (!s.meta) stop("Set up this phone first."); if (!s.meta.camp) stop("Get kits from the store first. Then this phone belongs to the camp."); sameCamp(s, camp);
-  const add = fresh(s, ops), got = add.filter((o) => o.t === "transfer" && o.to === s.meta.me).reduce((n, o) => n + o.q, 0);
-  return { add, got };
+  const known = new Map(); for (const o of [...s.ops.values(), ...ops]) if (o?.t === "close" && o.known) for (const d in o.known) known.set(d, new Set(o.known[d]));
+  const add = (await vet(s, ops)).filter((o) => !(o.t === "transfer" && o.to === s.meta.me && isLost(s, o.from) && !known.get(o.from)?.has(o.id)));   // came too late from a lost phone
+  return { add: [...add, ...(await confirmLost(s, add))], got: add.filter((o) => o.t === "transfer" && o.to === s.meta.me).reduce((n, o) => n + o.q, 0) };
 }
 
 // ---------- the same family twice ----------
-export function families(s) { const out = [], n = names(s); for (const o of s.ops.values()) if (o.t === "register") out.push({ ...o, desk: n[o.by] || o.by }); return out.sort((a, b) => (a.id < b.id ? -1 : 1)); }
+export function families(s) { const n = names(s); return all(s, "register").map((o) => ({ ...o, desk: n[o.by] || o.by })).sort((a, b) => (a.id < b.id ? -1 : 1)); }
 export const like = (s, f) => families(s).filter((x) => matchScore(x, f) >= CUT);
 export function pairs(s) {
-  const f = families(s), done = new Map(), out = []; for (const o of s.ops.values()) if (o.t === "decide") done.set([o.a, o.b].sort().join(), o.same);
-  for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (matchScore(f[i], f[j]) >= CUT) { const k = [f[i].id, f[j].id].sort().join(); out.push({ a: f[i], b: f[j], answer: done.get(k) }); }
-  return out;
+  const f = families(s), out = [], done = new Map(all(s, "decide").map((o) => [[o.a, o.b].sort().join(), o.same]));
+  for (let i = 0; i < f.length; i++) for (let j = i + 1; j < f.length; j++) if (matchScore(f[i], f[j]) >= CUT) out.push({ a: f[i], b: f[j], answer: done.get([f[i].id, f[j].id].sort().join()) }); return out;
 }
 
-// ---------- codes: RS1.<kind>.<camp>.<...>.<check> ----------
-const b64 = (u) => { let t = ""; for (let i = 0; i < u.length; i += 8192) t += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(t).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
-const un64 = (t) => Uint8Array.from(atob(t.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+// ---------- codes: RS2.<kind>.<set>-<piece>-<pieces>.<text>.<check>. A long message becomes a few QR pictures ----------
 const sum = (t) => { let x = 0x811c9dc5; for (let i = 0; i < t.length; i++) { x ^= t.charCodeAt(i); x = Math.imul(x, 0x01000193) >>> 0; } return x.toString(36).toUpperCase().padStart(7, "0"); };
 const seal = (t) => `${t}.${sum(t)}`, enc = new TextEncoder(), dec = new TextDecoder("utf-8", { fatal: true });
 async function pipe(u, stream, limit = 5e6) { const r = new Blob([u]).stream().pipeThrough(stream).getReader(), parts = []; let n = 0; for (;;) { const { done, value } = await r.read(); if (done) break; n += value.length; if (n > limit) throw new Error("too big"); parts.push(value); } return new Uint8Array(await new Blob(parts).arrayBuffer()); }
-
-export const PIECE = 280;    // letters in one QR picture: small enough for an ordinary phone camera
-export const helloCode = (s) => { const me = [...s.ops.values()].find((o) => o.t === "hello" && o.by === s.meta.me); return seal(`RS1.ME.${s.meta.camp || "-"}.${b64(enc.encode(JSON.stringify([me])))}`); };
-export const kitsCode = (s, op) => { const n = [...s.ops.values()].find((o) => o.t === "hello" && o.by === s.meta.me); return seal(`RS1.KITS.${s.meta.camp}.${b64(enc.encode(JSON.stringify([n, op])))}`); };
-export async function recordCodes(s) {
-  const body = b64(await pipe(enc.encode(JSON.stringify([...s.ops.values()])), new CompressionStream("deflate-raw"))), n = Math.ceil(body.length / PIECE), set = sum(body);
-  return Array.from({ length: n }, (_, i) => seal(`RS1.REC.${s.meta.camp}.${set}-${i + 1}-${n}.${body.slice(i * PIECE, (i + 1) * PIECE)}`));
-}
+export const PIECE = 320, KINDS = ["ME", "KITS", "REC"];
+export async function codes(kind, camp, ops) { const body = b64(await pipe(enc.encode(JSON.stringify({ camp, ops })), new CompressionStream("deflate-raw"))), n = Math.ceil(body.length / PIECE), z = Math.ceil(body.length / n), set = sum(body); return Array.from({ length: n }, (_, i) => seal(`RS2.${kind}.${set}-${i + 1}-${n}.${body.slice(i * z, (i + 1) * z)}`)); }
+const paper = (s, d) => [s.ops.get(d + ":1"), ...(d === s.meta.root ? [] : [desks(s).get(d)].filter(Boolean))];       // who I am, and the store's first hand-over to me
+export const meList = (s) => paper(s, s.meta.me);
+export const kitsList = (s, op) => [...paper(s, op.from), ...(isStore(s) ? all(s, "stock") : []), ...all(s, "lost"), ...all(s, "close"), op];
+export const recordList = (s) => [...s.ops.values()].filter((o) => o.t !== "collect");
+export const meCodes = (s) => codes("ME", s.meta.camp, meList(s)), kitsCodes = (s, op) => codes("KITS", s.meta.camp, kitsList(s, op)), recordCodes = (s) => codes("REC", s.meta.camp, recordList(s));
 export function readCode(raw) {
-  const t = String(raw).trim(), cut = t.lastIndexOf("."); if (!t.startsWith("RS1.")) stop("This is not a ReliefSync code.");
-  if (cut < 0 || sum(t.slice(0, cut)) !== t.slice(cut + 1)) stop("This code is damaged or cut short. Scan it again.");
-  const p = t.slice(0, cut).split("."), kind = p[1], camp = p[2] === "-" ? null : p[2];
-  if (camp !== null && !isId(camp, 4)) stop("This is not a ReliefSync code.");
-  if (kind === "REC" && p.length === 5) { const [set, i, n] = p[3].split("-"); if (!whole(+n, 1, 999) || !whole(+i, 1, +n)) stop("This is not a ReliefSync code."); return { kind, camp, set, i: +i, n: +n, body: p[4] }; }
-  if ((kind === "ME" || kind === "KITS") && p.length === 4) { let ops; try { ops = JSON.parse(dec.decode(un64(p[3]))); } catch { stop("This code is damaged. Scan it again."); } if (!Array.isArray(ops) || !ops.every(okRecord) || (kind === "ME" && ops[0]?.t !== "hello")) stop("This code does not make sense."); return { kind, camp, ops }; }
-  return stop("This is not a ReliefSync code.");
+  const t = String(raw).trim(), cut = t.lastIndexOf("."); if (/^RS1\./.test(t)) stop("The other phone has an older version. Open the app there once with a signal."); if (!t.startsWith("RS2.")) stop("This is not a ReliefSync code.");
+  if (sum(t.slice(0, cut)) !== t.slice(cut + 1)) stop("This code is damaged or cut short. Scan it again.");
+  const p = t.slice(0, cut).split("."), [set, i, n] = (p[2] || "").split("-"); if (p.length !== 4 || !KINDS.includes(p[1]) || !whole(+n, 1, 999) || !whole(+i, 1, +n)) stop("This is not a ReliefSync code.");
+  return { kind: p[1], set, i: +i, n: +n, body: p[3] };
 }
-export class Collector {    // gathers the pieces of a record set, in any order
-  constructor() { this.set = null; }
-  add(c) { if (c.set !== this.set) { this.set = c.set; this.n = c.n; this.camp = c.camp; this.parts = new Map(); } if (c.n === this.n) this.parts.set(c.i, c.body); return { have: this.parts.size, of: this.n, full: this.parts.size === this.n }; }
+export class Collector {    // gathers the pieces of one message, in any order
+  add(c) { if (c.set !== this.set || c.n !== this.n || c.kind !== this.kind) { this.set = c.set; this.n = c.n; this.kind = c.kind; this.parts = new Map(); } this.parts.set(c.i, c.body); return { have: this.parts.size, of: this.n, full: this.parts.size === this.n }; }
   async open() {
     const body = Array.from({ length: this.n }, (_, i) => this.parts.get(i + 1)).join(""); if (sum(body) !== this.set) stop("The pieces do not fit together. Scan again.");
-    let ops; try { ops = JSON.parse(dec.decode(await pipe(un64(body), new DecompressionStream("deflate-raw")))); } catch { stop("These records are damaged. Scan again."); }
-    if (!Array.isArray(ops)) stop("These records are damaged. Scan again."); return { camp: this.camp, ops };
+    let m; try { m = JSON.parse(dec.decode(await pipe(un64(body), new DecompressionStream("deflate-raw")))); } catch { stop("These records are damaged. Scan again."); }
+    if (!m || !Array.isArray(m.ops) || !m.ops.length || !m.ops.every(okRecord) || (m.camp !== null && !isId(m.camp, 12)) || (this.kind === "ME" && m.ops[0].t !== "hello")) stop("This code does not make sense."); return { kind: this.kind, camp: m.camp, ops: m.ops };
   }
 }

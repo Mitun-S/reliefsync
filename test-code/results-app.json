@@ -1,24 +1,65 @@
 {
+ "note": "totals of `node t-app-rule.mjs <seed> 6000` for these seeds",
+ "seeds": [
+  21,
+  22,
+  23,
+  24,
+  25,
+  26,
+  27,
+  28
+ ],
  "camps": 48000,
- "steps": 2610368,
+ "realSignatureCamps": 480,
+ "steps": 2861161,
  "overStock": 0,
+ "kitsOver": 0,
  "negative": 0,
  "notSame": 0,
- "slips": 798535,
- "refused": 937399,
- "wrongPhone": 79930,
- "scannedTwice": 111257,
- "restarts": 104682,
- "dead": 17148,
- "viaCodes": 960,
- "badCodesAccepted": 0,
- "syncLaterOver": 32374,
- "seeds": [
-  11,
-  12,
-  13,
-  14,
-  15,
-  16
- ]
+ "slips": 694203,
+ "refusedAtLimit": 507413,
+ "falseCodesTried": 109609,
+ "falseCodesAccepted": 0,
+ "falseSlipsTried": 64720,
+ "falseSlipsAccepted": 1,
+ "usedSlipsTried": 122288,
+ "usedSlipsAccepted": 0,
+ "wrongPhoneAccepted": 0,
+ "scannedTwice": 73580,
+ "collected": 242674,
+ "honestSlipsAsked": 243038,
+ "honestSlipsTurnedAway": 365,
+ "restarts": 57747,
+ "phonesLost": 46404,
+ "lostClosed": 13527,
+ "earlyCloseRefused": 22860,
+ "freed": 96533,
+ "cameBack": 32851,
+ "lateSlipsRefused": 3097,
+ "lateSlipsPaid": 0,
+ "syncLaterOver": 24093,
+ "withOneProtectionOff": {
+  "signature": {
+   "camps": 1000,
+   "falseCodesTried": 1315,
+   "falseCodesAccepted": 679,
+   "overStock": 287
+  },
+  "letters": {
+   "camps": 1000,
+   "falseSlipsTried": 1303,
+   "falseSlipsAccepted": 490
+  },
+  "once": {
+   "camps": 1000,
+   "usedSlipsTried": 2519,
+   "usedSlipsAccepted": 2467
+  },
+  "wait": {
+   "camps": 1000,
+   "lostClosed": 499,
+   "overStock": 8
+  }
+ }
 }

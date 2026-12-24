@@ -88,6 +88,16 @@ We changed the app of one desk ourselves. It had 10 kits and wrote 25 slips. In 
 
 The store also keeps 2 of every 100 kits aside. A family that was refused by mistake gets one, and the reason is saved.
 
+### What if a volunteer cheats?
+
+A changed app is one problem. A volunteer with the normal app is another: they can write a real slip for a friend, or for a family that does not exist. So no single person decides any more.
+
+1. **Village list.** Before the storm, the store phone loads a list of families: village, name, last 4 card digits, people. After the slip check, the store finds the family on it. Each family gets one kit, from whichever desk the slip came. This needs no signal and no joined records.
+2. **Village checker.** A person the village knows sets a PIN. The app calls them if a family is not on the list, if the family size does not fit, for every help kit, and for 1 in 5 other slips by surprise. The desk cannot know which ones. If the checker does not know the family, there is no kit, and every later slip from that desk is checked.
+3. **Village notice.** At the end of the day the store reads out who got a kit. A family that got nothing will speak up.
+
+The list stays on the store phones. It is never part of a QR code.
+
 ### What is new, and what is not
 
 The counting method is not ours. It is called a **bounded counter** and was published by Balegas and others in [2015](https://arxiv.org/abs/1503.09052). It was made for data centres, which are assumed never to lose their records. A phone in a flood can. Our part is the use for relief slips, the hand-over by QR code, and a tested way to settle a lost phone.
@@ -125,24 +135,41 @@ This assumes every slip from the lost phone is counted. In the app the store set
 
 ### Trying to cheat the app
 
-20,000 random camps on the rules of the app itself, with restarts and lost phones that come back. In half of them one desk runs a changed app. In a third of them the store phone is lost and the second one takes over.
+20,000 random camps on the rules of the app itself, with restarts and lost phones that come back. In half of them one desk runs a changed app. In a third of them the store phone is lost and the second one takes over. Half of them use a village list and a checker.
 
 | What was tried | Times | Got through |
 |---|---|---|
 | Camps where the store paid more slips than it had kits | 20,000 | **0** |
-| False code for kits, for a lost phone or for a second store phone | 37,933 | **0** |
-| Slip above the desk's share, from a changed app | 62,352 | **0** |
-| Sharing kits it never had, from a changed app | 27,711 | **0** |
-| Slip used a second time | 49,820 | **0** |
-| Guessed slip number | 24,215 | 0 |
-| Copied slip, with the two answers guessed | 16,142 | 178 |
-| Second store phone takes over, with one paper slip forgotten | 3,723 | all 3,723 noticed by the count |
+| False code for kits, for a lost phone or for a second store phone | 37,589 | **0** |
+| Slip above the desk's share, from a changed app | 63,040 | **0** |
+| Sharing kits it never had, from a changed app | 28,074 | **0** |
+| Slip used a second time | 50,324 | **0** |
+| Guessed slip number | 24,308 | 1 |
+| Copied slip, with the two answers guessed | 16,176 | 213 |
+| Second store phone takes over, with one paper slip forgotten | 3,708 | all 3,708 noticed by the count |
 
-**Honest families.** They asked 102,645 times. 2,769 had to wait until records were joined. Then 0 were refused, except in camps where a changed app gave the same kits twice: there 1,161 families were refused. Help kits are for these families. These small test camps keep only one, so not all of them got one.
+**Honest families.** They asked 102,507 times. 2,601 had to wait until records were joined. Then 0 were refused, except in camps where a changed app gave the same kits twice: there 1,134 families were refused. Help kits are for these families. These small test camps keep only one, so not all of them got one.
 
 A guess can be lucky: the age may be 2 years off, so one try at the 4 letters has about 1 chance in 21,000. After 3 wrong tries the slip waits.
 
-In 200 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a few minutes. We also switched off each protection in turn, and each time the test found the failure. Without the number limit, for example, 871 of 1,319 extra slips were paid (`results-app.json`).
+In 200 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a few minutes. We also switched off each protection in turn, and each time the test found the failure. Without the number limit, for example, 873 of 1,316 extra slips were paid (`results-app.json`).
+
+### A volunteer who cheats
+
+4,000 random camps for the first three rows and as many for the last one. In each camp a volunteer with the normal app tries 10 false slips. "Before" was run on 200 camps each.
+
+| What the volunteer does | False slips that got a kit, before | Now |
+|---|---|---|
+| Invents a family, or brings a friend from outside | all | **0 of 12,638** |
+| Uses the name of a family that already got a kit | all | **0 of 12,397** |
+| Uses the name of a listed family that stayed away | all | 226 of 12,802 |
+| The cleverest way: only families that stayed away, with the right family size | 1,952 of 1,952 | 14,343 of 38,899 (37%) |
+
+The cleverest volunteer was caught in 3,530 of 4,000 camps, after about 4 false slips. If the checker also wrongly says yes to 1 in 5 strangers, 54% get through.
+
+**The price.** With nobody cheating, the checker is called for 20 of 100 families on the list. No honest family was refused in those camps. In the camps with the cleverest volunteer, 2,986 of 209,092 honest families found their name already used and got a help kit. 69 got none, because the help kits had run out.
+
+We assume that the checker knows every real family. If the volunteer, the store person and the checker cheat together, the app cannot stop them. This test uses real random keys, so a repeat gives slightly different counts. Results: `results-list.json`.
 
 ### How often must desks share?
 
@@ -188,10 +215,11 @@ These families are made up, and our own code decides how a name is misspelt. So 
 | All phones end with the same records | Works: 1,000 of 1,000 random orders | `results.json` → `converge` |
 | False kit codes and false slips are refused | Works in the app and in the tests above. Names and slip records themselves are not signed | `results-app.json`, `results.json` → `sign` |
 | Finding a family registered twice | Found 494 of 500 repeats with made-up names, and 1,073 of 1,200 with spellings typed by people | `results-match.json`, `results-names.json` |
-| Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, joining records, same-family check | Works in a desktop browser at phone size, offline: 149 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
+| Phone app: slips, sharing by QR code, slip check at the store, help kits, lost phone, second store phone, village list and checker, joining records, same-family check | Works in a desktop browser at phone size, offline: 189 checks passed, with a simulated camera. **Real phones not tested yet** | `t-app-ui.mjs`, `results-app.json` |
 | Camp laptop, office copy | **Not built** | |
 | Test with volunteers or in a camp | **Not done** | |
-| Stopping a changed app | **Mostly.** Extra slips and kits it never had are refused. It can still give the same kits twice until records meet, or give real slips to the wrong people | `results-app.json` |
+| Stopping a changed app | **Mostly.** Extra slips and kits it never had are refused. It can still give the same kits twice until records meet | `results-app.json` |
+| Stopping a volunteer who writes slips for the wrong people | **Mostly.** Needs a family list and a checker the village trusts | `results-list.json` |
 
 **Tools:** the app is plain JavaScript, keeps its records in the browser (IndexedDB), and uses two small QR libraries. Next come a camp laptop program (Python, FastAPI), and an office database (PostgreSQL). Codes are signed with ECDSA, which is built into the browser. Our early tests used Automerge to join records. The app does not need it, because every record has its own number and is never changed.
 
@@ -210,6 +238,7 @@ node t-stock.mjs 1 5000      # quick check: 5,000 camp days, stock limit
 node t-lost.mjs 1 5000       # quick check: lost phones
 node t-oldrule.mjs           # our first design, and how it broke
 node t-app-rule.mjs 1 400    # random camps on the app's own rules, with cheating phones
+node t-list.mjs 1 100        # a volunteer who writes real slips for the wrong people
 node t-match.mjs             # same-family check on five camps
 node t-app-rule.mjs 301 400 limit   # the same with one protection off: extra slips get paid
 node t-app-ui.mjs            # drives the real app, needs Microsoft Edge or BROWSER=chrome

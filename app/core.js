@@ -1,7 +1,7 @@
 // What the app may and may not do. No screen or storage code here, so the tests can run the same file.
 // state = { meta: { me, name, role, camp, root } | null, keys, ops: Map(id -> record) }. Functions return what to save ({ add, meta, keys }) and never change state themselves.
 // Trust: the camp code is a short print of the store phone's key. The store signs every first hand-over, so it decides which phones belong to the camp.
-import { fold, valid, canonical, matchScore, CUT } from "../test-code/engine.js";
+import { fold, valid, canonical, matchScore, nameSim, CUT } from "../test-code/engine.js";
 import { lock as real, ABC, LETTERS, b64, un64 } from "./lock.js";
 let L = real; export const useLock = (x) => { L = x; };                 // the tests swap in a fast stand-in for the big runs
 
@@ -10,7 +10,7 @@ const stop = (m) => { throw new Stop(m); };
 export const newId = (n, rnd = (k) => crypto.getRandomValues(new Uint8Array(k))) => [...rnd(n)].map((x) => ABC[x % 32]).join("");
 const isId = (x, n) => typeof x === "string" && x.length === n && [...x].every((c) => ABC.includes(c));
 const whole = (x, lo, hi) => Number.isInteger(x) && x >= lo && x <= hi, text = (x, n) => typeof x === "string" && x.length <= n;
-const MAX = 100000, NO = /^[A-Z]{1,2}$/, SIGNED = new Set(["stock", "transfer", "lost", "ack", "close", "second"]), STORE_ONLY = new Set(["stock", "lost", "close", "second", "help"]), LOCAL = new Set(["collect", "try"]);
+const MAX = 100000, NO = /^[A-Z]{1,2}$/, SIGNED = new Set(["stock", "transfer", "lost", "ack", "close", "second"]), STORE_ONLY = new Set(["stock", "lost", "close", "second", "help"]), LOCAL = new Set(["collect", "try", "no"]);
 
 // ---------- reading the records ----------
 export const all = (s, t) => [...s.ops.values()].filter((o) => o.t === t);
@@ -98,7 +98,7 @@ export function backed(s) {
 }
 export const TRIES = 3;
 const parse = (raw) => /^([A-Z]{1,2})(\d{1,6})([A-Z]{4})?$/.exec(String(raw).toUpperCase().replace(/[\s.\-]/g, "")), deskOf = (s, x) => (x === "S" ? s.meta.root : x === "Z" ? second(s)?.d : [...desks(s)].find(([, o]) => o.no === x)?.[0]);
-export async function collect(s, raw, ask, at, sure = false) {      // ask = { age, mem }: what the family says. sure: a person compared the family with the joined record
+export async function collect(s, raw, ask, at, sure = false, who) {      // ask = { age, mem }: what the family says. sure: a person compared the family with the joined record. who: the family on the village list, and the answer of the village checker
   if (!isStore(s)) stop("Only the store phone checks slips."); if (isLost(s, s.meta.me)) stop("This phone was reported lost. Use the second store phone.");
   const m = parse(raw), bad = { say: "wrong", why: "The number, the letters or the two answers do not fit together." }; if (!m || !m[3]) return { say: "wrong", why: "A slip number looks like B14-RTLX." };
   const no = m[1], n = +m[2], d = deskOf(s, no), k = d && helloOf(s, d)?.k; if (!k) return { ...bad, why: `This phone knows no desk with the letter ${no}. Check the slip.` };
@@ -113,12 +113,73 @@ export async function collect(s, raw, ask, at, sure = false) {      // ask = { a
   if (closedSet(s).has(d)) return { say: "late", why: "Slips from this lost phone have ended. Send the family to a desk for a new slip." };
   const have = got(s, new Set([d])); if (n > have) return { say: "over", why: `This is slip ${n}, but that desk has only ${have} kits as far as the store knows. Join records with it. If this stays, the desk wrote too many slips.` };       // slip numbers count up, so an honest desk never passes its share
   if ((backed(s).get(d) ?? 0) < 1) return { say: "over", why: "The kits behind this slip were already used through another desk. Look at Totals: one phone gave the same kits twice." };
-  const op = await writer(s)({ t: "collect", d, n, at }); return { say: "give", add: [op], family: fam };
+  const x = await person(s, d, n, who, at, sure ? fam?.mem : ask?.mem); if (x.say) return { ...x, slip: `${no}${n}` };
+  const op = await writer(s)({ t: "collect", d, n, at, ...x }); return { say: "give", add: [op], family: fam, row: x.row };
 }
-export async function help(s, slip, why, at) {      // a refused family gets one of the store's own kits, with a reason that can be checked later
+
+// ---------- the village checks, not the volunteer ----------
+// The list of families stays on the store phones. It never goes into a code. Each family on it gets one kit.
+const cells = (l) => { const out = []; let c = "", q = false; for (let i = 0; i < l.length; i++) { const x = l[i]; if (x === '"') { if (q && l[i + 1] === '"') { c += x; i++; } else q = !q; } else if (!q && (x === "," || x === ";" || x === "\t")) { out.push(c); c = ""; } else c += x; } return [...out, c].map((x) => x.trim().replace(/\s+/g, " ")); };
+export function readList(raw) {      // one family per line: village, head of the family, last 4 card digits, people
+  const rows = new Map(); String(raw).replace(/^\ufeff/, "").split(/\r?\n/).forEach((l, i) => {
+    if (!l.trim()) return; const [v, n, c = "", m = ""] = cells(l); if (!i && /village/i.test(v)) return;
+    if (!v || !n || v.length > 24 || n.length > 60 || !/^(\d{4})?$/.test(c) || !(m === "" || whole(+m, 1, 30))) stop(`Line ${i + 1} does not fit. Write: village, head of the family, last 4 card digits, people.`);
+    const o = [v, n, c, m === "" ? 0 : +m]; rows.set(JSON.stringify(o).toLowerCase(), o);
+  });
+  if (!rows.size) stop("The list is empty."); if (rows.size > 5000) stop("This list is too long. Use up to 5,000 families."); return [...rows].sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)).map((x) => x[1]);
+}
+const keeper = (s) => { if (s.meta?.role !== "store" && s.meta?.role !== "second") stop("Only the store phones can do this."); };
+export function served(s) {      // number on the list -> the slip that got its kit
+  const m = new Map(); for (const [a, b] of s.meta.rows ?? []) for (let i = a; i <= b; i++) m.set(i, {}); for (const o of all(s, "collect")) if (o.row !== undefined) m.set(o.row, m.get(o.row)?.d ? m.get(o.row) : { d: o.d, n: o.n, at: o.at }); return m;
+}
+export async function setList(s, raw) {
+  keeper(s); if (!s.meta.pin && s.meta.role === "store") stop("Choose the village checker first."); const list = readList(raw), id = await L.print(JSON.stringify(list));
+  if (s.meta.listId && s.meta.listId !== id && (s.meta.role === "second" || served(s).size)) stop(s.meta.role === "second" ? "This is not the same list as on the store phone." : "Kits were already given with the first list. It cannot change now."); return { meta: { ...s.meta, list, listId: id }, many: list.length };
+}
+const pinPrint = (s, pin) => L.print(`checker|${s.meta.camp}|${pin}`);
+async function pinOk(s, pin, at) {      // ok, or what to say and the count of wrong tries
+  const p = s.meta.pin; if (at < (p.until ?? 0)) return { why: "Too many wrong PINs. Wait one minute." }; if ((await pinPrint(s, pin)) === p.h) return p.bad ? { ok: true, meta: { ...s.meta, pin: { ...p, bad: 0 } } } : { ok: true };
+  const bad = (p.bad ?? 0) + 1; return { why: "This PIN is not right.", meta: { ...s.meta, pin: { ...p, bad: bad % TRIES, until: bad % TRIES ? 0 : at + 60 } } };
+}
+export async function setChecker(s, { name, pin, old }, at) {
+  keeper(s); if (s.meta.role !== "store") stop("Choose the checker on the store phone. The copy brings it here."); name = (name || "").trim(); if (!name || name.length > 24) stop("Type the name of the village checker."); if (!/^\d{4,6}$/.test(pin || "")) stop("The PIN needs 4 to 6 digits.");
+  if (s.meta.pin) { const x = await pinOk(s, old ?? "", at); if (!x.ok) return { ...x, say: "pin" }; } return { meta: { ...s.meta, pin: { name, h: await pinPrint(s, pin) } } };
+}
+export const watched = (s) => new Set([...(s.meta.watch ?? []), ...all(s, "no").map((o) => o.d)]);      // desks with a family that the checker did not know
+export const ONE_IN = 5;
+export async function picked(s, d, n) {      // a surprise check. Only the store phone can work it out, and asking again gives the same answer
+  const t = await L.spell(await L.shared(s.keys, s.keys.pub), `check|${s.meta.camp}|${d}|${n}`); return LETTERS.indexOf(t[0]) * 18 + LETTERS.indexOf(t[1]) < 324 / ONE_IN;
+}
+async function person(s, d, n, who, at, mem) {      // returns what to save with the kit, or { say } if something is still missing
+  const { list, pin, listId } = s.meta; if (!pin) return {}; if (all(s, "no").some((o) => o.d === d && o.n === n)) return { say: "stopped", why: `${pin.name} did not know this family. No kit for this slip.` };
+  const blind = !list && !!listId, asked = watched(s).has(d), pick = blind || asked || (await picked(s, d, n)); let keep = {}, odd = false;
+  if (list) {
+    if (!who || (who.row === undefined && !who.name)) return { say: "who" };
+    if (who.row !== undefined) { if (!list[who.row]) stop("Choose a family from the list."); const x = served(s).get(who.row); if (x) return { say: "had", row: who.row, before: x }; keep = { row: who.row }; odd = !!list[who.row][3] && list[who.row][3] !== mem; }
+    else keep = offList(who);
+  }
+  if (!pick && !odd && keep.name === undefined) return keep; const why = keep.name !== undefined ? "This family is not on the list." : asked ? "The checker did not know an earlier family from this desk." : blind ? "The village list is not on this phone." : odd ? "The family size is not the same as on the list." : "This slip was picked for a surprise check.";
+  if (who?.yes === undefined) return { say: "check", why }; const p = await pinOk(s, who.pin, at); if (!p.ok) return { say: "check", why, wrong: p.why, meta: p.meta };
+  if (!who.yes) return { say: "stopped", why: `${pin.name} did not know this family. No kit for this slip. From now on every slip from this desk is checked.`, add: [await writer(s)({ t: "no", d, n, at })], meta: p.meta }; return { ...keep, ck: true };
+}
+const offList = (w) => { const name = String(w.name).trim().replace(/\s+/g, " "), vil = String(w.vil ?? "").trim(); if (!name || name.length > 60 || vil.length > 24) stop("Type the name and the village."); return { name, vil }; };
+export function find(s, q) {      // by the last 4 card digits, or by a name that may be spelt differently
+  const l = s.meta.list ?? [], t = String(q).trim(), had = served(s); if (!t) return []; const hit = /^\d{4}$/.test(t) ? l.flatMap((x, i) => (x[2] === t ? [[1, i]] : [])) : l.map((x, i) => [nameSim(x[1], t), i]).filter((x) => x[0] >= 0.6).sort((a, b) => b[0] - a[0]);
+  return hit.slice(0, 8).map(([, i]) => ({ row: i, vil: l[i][0], name: l[i][1], card: l[i][2], mem: l[i][3], had: had.get(i) }));
+}
+export function notice(s) {      // who got a kit, village by village, to read aloud. No card numbers
+  const out = new Map(), put = (v, n) => (out.get(v || "Other") ?? out.set(v || "Other", []).get(v || "Other")).push(n), l = s.meta.list ?? []; let nameless = 0; for (const i of served(s).keys()) l[i] ? put(l[i][0], l[i][1]) : nameless++;
+  for (const o of all(s, "collect")) { if (o.row !== undefined) continue; if (o.name) { put(o.vil, o.name); continue; } const rec = all(s, "issue").find((x) => x.by === o.d && x.n === o.n), f = rec && s.ops.get(rec.fam); f?.name ? put(f.vil, f.name) : nameless++; }
+  const early = handedOut(s) - all(s, "collect").length - (s.meta.rows ?? []).reduce((n, [a, b]) => n + b - a + 1, 0); return { villages: [...out].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([v, n]) => [v, n.sort()]), nameless: nameless + Math.max(0, early) };
+}
+export async function help(s, slip, why, at, who) {      // a refused family gets one of the store's own kits, with a reason that can be checked later. With a village checker, the checker has to agree
   if (!isStore(s)) stop("Only the store phone can do this."); if (isLost(s, s.meta.me)) stop("This phone was reported lost."); if (kitsHere(s) < 1) stop("The store has no help kits left."); if (!text(slip, 20) || !why || !text(why, 40)) stop("Choose a reason.");
+  let keep = {}, meta, no2; if (s.meta.pin) {
+    if (s.meta.list) { if (!who || (who.row === undefined && !who.name)) return { say: "who" }; if (who.row === undefined) keep = offList(who); else { if (!s.meta.list[who.row]) stop("Choose a family from the list."); if (all(s, "collect").some((o) => o.row === who.row && o.d === s.meta.me)) stop("This family already got a help kit."); keep = { row: who.row }; const x = served(s).get(who.row); if (x?.d && x.d !== s.meta.me) no2 = x; } }
+    if (who?.yes === undefined) return { say: "check", why: "Every help kit needs the checker." }; const p = await pinOk(s, who.pin, at); if (!p.ok) return { say: "check", why: "Every help kit needs the checker.", wrong: p.why, meta: p.meta }; meta = p.meta; if (!who.yes) return { say: "stopped", why: `${s.meta.pin.name} did not know this family. No help kit.`, meta }; keep.ck = true;
+  }
   const no = letterOf(s, s.meta.me), n = all(s, "issue").filter((o) => o.by === s.meta.me).length + 1, w = writer(s), h = await w({ t: "help", slip, why, at }), o = await w({ t: "issue", q: 1, fam: h.id, n, c: await myLetters(s, no, n, 0, 0), at });
-  return { add: [h, o, await w({ t: "collect", d: s.meta.me, n, at })] };
+  return { meta, add: [h, o, await w({ t: "collect", d: s.meta.me, n, at, ...keep }), ...(no2 ? [await w({ t: "no", d: no2.d, n: no2.n, at })] : [])] };      // someone else used this family's name: that desk is watched from now on
 }
 
 // ---------- the store: a phone is lost ----------
@@ -147,17 +208,17 @@ export async function nameSecond(s, code) {      // the store scans the second p
 export async function copyCodes(s) {      // everything the second phone needs to take over: no family names, and the secrets locked for that phone only
   const x = second(s); if (!x) stop("Scan the second store phone first."); const k = {}; for (const d of [s.meta.me, ...desks(s).keys()]) k[d] = await L.shared(s.keys, helloOf(s, d).k);
   const done = Object.fromEntries([...taken(s)].map(([d, n]) => [d, ranges(n)])), keepT = new Set(["hello", "stock", "transfer", "lost", "ack", "close", "second"]);
-  return codes("COPY", s.meta.camp, [...s.ops.values()].filter((o) => keepT.has(o.t)), { box: await L.hide(s.keys, helloOf(s, x.d).k, JSON.stringify({ k, done })) });
+  return codes("COPY", s.meta.camp, [...s.ops.values()].filter((o) => keepT.has(o.t)), { box: await L.hide(s.keys, helloOf(s, x.d).k, JSON.stringify({ k, done, rows: ranges(served(s).keys()), watch: [...watched(s)], pin: s.meta.pin, listId: s.meta.listId })) });
 }
 export async function takeCopy(s, { camp, ops, box }, at) {
   if (s.meta?.role !== "second") stop("Only the second store phone takes a copy."); sameCamp(s, camp); if (tookOver(s)) stop("This phone is the store now. It takes no more copies.");
   let root = s.meta.root; if (!root) for (const o of ops) if (o.t === "hello" && okRecord(o) && (await L.print(o.k)) === camp) root = o.by; if (!root) stop("This copy is not from the store phone.");
   const meta = { ...s.meta, camp, root }, add = await vet(s, ops, meta), all2 = [...s.ops.values(), ...add], x = secondIn(all2, root); if (!x || x.d !== s.meta.me) stop("This copy is for another phone.");
-  const t = await L.show(s.keys, all2.find((o) => o.id === root + ":1").k, box ?? ""); if (!t) stop("This copy is damaged or not from the store phone."); const { k, done } = JSON.parse(t); return { add, meta: { ...meta, box: k, done, copied: at } };
+  const t = await L.show(s.keys, all2.find((o) => o.id === root + ":1").k, box ?? ""); if (!t) stop("This copy is damaged or not from the store phone."); const { k, done, rows, watch, pin, listId } = JSON.parse(t), same = !meta.list || meta.listId === listId; return { add, meta: { ...meta, box: k, done, rows, watch, pin, listId, list: same ? meta.list : undefined, copied: at }, badList: !same };
 }
 export async function takeOver(s, { room, slips, desks: many, sure }, at) {      // kits given + kits in the room must equal the starting stock
   if (s.meta?.role !== "second" || !s.meta.camp) stop("This phone has no copy of the store yet."); if (tookOver(s)) stop("This phone is the store already."); if (!whole(room, 0, MAX)) stop("Count the kits in the room and type the number."); if (!whole(many, 1, 999)) stop("Type how many desks the camp has.");
-  const w = writer(s), add = [], had = taken(s), list = String(slips || "").split(/[\s,;]+/).filter(Boolean); for (const x of list) { const m = parse(x), d = m && deskOf(s, m[1]); if (!d) stop(m ? `${x} is from a desk that is not in the last copy. Join records with that desk first, then type it again.` : `${x} is not a slip number.`); if (had.get(d)?.has(+m[2]) || add.some((o) => o.d === d && o.n === +m[2])) continue; add.push(await w({ t: "collect", d, n: +m[2], at })); }
+  const w = writer(s), add = [], had = taken(s), list = String(slips || "").split(/[\s,;]+/).filter(Boolean); for (const y of list) { const [x, row] = y.split("/"); if (row !== undefined && !(s.meta.list ? s.meta.list[+row] : /^\d{1,4}$/.test(row))) stop(`${y}: this number is not on the village list.`); const m = parse(x), d = m && deskOf(s, m[1]); if (!d) stop(m ? `${x} is from a desk that is not in the last copy. Join records with that desk first, then type it again.` : `${x} is not a slip number.`); if (had.get(d)?.has(+m[2]) || add.some((o) => o.d === d && o.n === +m[2])) continue; add.push(await w({ t: "collect", d, n: +m[2], at, ...(row === undefined ? {} : { row: +row }) })); }
   const stock = all(s, "stock")[0].q, given = handedOut(s) + add.length, miss = stock - given - room; if (miss && !sure) stop(miss > 0 ? `${given} given + ${room} in the room = ${given + room}. The camp started with ${stock}, so ${miss} ${miss === 1 ? "is" : "are"} missing. Count again and look for paper slips not typed yet.` : `${given} given + ${room} in the room = ${given + room}. That is ${-miss} more than the ${stock} at the start. Count again.`);
   add.push(await w({ t: "lost", d: s.meta.root, until: at, at })); return { add, meta: { ...s.meta, desks: many, missing: miss }, given, miss };
 }

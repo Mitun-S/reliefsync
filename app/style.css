@@ -11,3 +11,4 @@ canvas.qr{display:block;width:100%;max-width:440px;margin:10px auto;image-render
 #note{position:sticky;bottom:0;background:#A82E1B;color:#fff;padding:16px;font-weight:600;font-size:22px;line-height:1.3}#note.good{font-size:18px;background:#075f52}details{margin:12px 0}summary{cursor:pointer;min-height:40px;font-weight:600}
 .tick { display: flex; gap: 12px; align-items: center; font-weight: 400; }
 .tick input { width: 28px; height: 28px; min-height: 0; margin: 0; flex: none; }
+button.pick { text-align: left; font-weight: 400; }

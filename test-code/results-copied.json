@@ -1,0 +1,39 @@
+{
+ "note": "total of 20 seeds (701 to 720, 400 camps each) of t-copied.mjs. The thief uses all 3 tries. withCard: the store also asks the last 4 card digits, and 80 of 100 families gave them (our guess). This question is not in the app yet. 1 in 100 camps uses real random keys, so a repeat gives slightly different counts",
+ "twoQuestions": {
+  "camps": 8000,
+  "copiedSlipsTried": 6559,
+  "copiedSlipsPaid": 203,
+  "copiedWithCard": 0,
+  "copiedWithCardPaid": 0,
+  "honestSlipsAsked": 41215,
+  "honestRefused": 0,
+  "honestRefusedSameKitsTwice": 463,
+  "promisedOver": 0,
+  "overStock": 0,
+  "kitsOver": 0,
+  "falseSlipsAccepted": 0,
+  "usedSlipsAccepted": 0,
+  "extraSlipsPaid": 0,
+  "takeOverCountWrong": 0,
+  "notSame": 0
+ },
+ "withCard": {
+  "camps": 8000,
+  "copiedSlipsTried": 6562,
+  "copiedSlipsPaid": 40,
+  "copiedWithCard": 5220,
+  "copiedWithCardPaid": 0,
+  "honestSlipsAsked": 41260,
+  "honestRefused": 0,
+  "honestRefusedSameKitsTwice": 459,
+  "promisedOver": 0,
+  "overStock": 0,
+  "kitsOver": 0,
+  "falseSlipsAccepted": 0,
+  "usedSlipsAccepted": 0,
+  "extraSlipsPaid": 0,
+  "takeOverCountWrong": 0,
+  "notSame": 0
+ }
+}

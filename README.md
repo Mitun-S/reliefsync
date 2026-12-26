@@ -145,7 +145,7 @@ This assumes every slip from the lost phone is counted. In the app the store set
 | Sharing kits it never had, from a changed app | 28,074 | **0** |
 | Slip used a second time | 50,324 | **0** |
 | Guessed slip number | 24,308 | 1 |
-| Copied slip, with the two answers guessed | 16,176 | 213 |
+| Copied slip, with one guess at the two answers | 16,176 | 213 |
 | Second store phone takes over, with one paper slip forgotten | 3,708 | all 3,708 noticed by the count |
 
 **Honest families.** They asked 102,507 times. 2,601 had to wait until records were joined. Then 0 were refused, except in camps where a changed app gave the same kits twice: there 1,134 families were refused. Help kits are for these families. These small test camps keep only one, so not all of them got one.
@@ -153,6 +153,18 @@ This assumes every slip from the lost phone is counted. In the app the store set
 A guess can be lucky: the age may be 2 years off, so one try at the 4 letters has about 1 chance in 21,000. After 3 wrong tries the slip waits.
 
 In 200 of these camps the real browser signatures and QR texts were used. The others used a quick stand-in so that thousands of camps fit in a few minutes. We also switched off each protection in turn, and each time the test found the failure. Without the number limit, for example, 873 of 1,316 extra slips were paid (`results-app.json`).
+
+### A copied slip, tested harder
+
+The table above gives the thief one guess for each copied slip. The app allows three, so we ran 8,000 camps where the thief uses all of them. Then we tried a third question: the last 4 digits of the ration card.
+
+| What the store asks | Copied slips tried | Got a kit |
+|---|---|---|
+| Nothing (this protection switched off, one try) | 312 | 299 |
+| Age and family size, as in the app now | 6,559 | 203 |
+| Card digits too (**not in the app yet**) | 6,562 | **40** |
+
+All 40 belonged to families who gave no card digits. We guessed that 80 of 100 families give them, so the real number can be different. The new question refused no honest family in the test. A neighbour who knows the answers can still pass. Run it with `node t-copied.mjs` in `test-code`. Results: `results-copied.json`.
 
 ### A volunteer who cheats
 
